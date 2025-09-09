@@ -1,27 +1,28 @@
 export const colors = {
-  primary: '#1a1a1a',
-  primaryDark: '#424242',
-  secondary: '#757575',
-  background: '#fafafa',
-  surface: '#ffffff',
+  primary: '#4e9c88', // Teal primary
+  primaryDark: '#3d7b6a',
+  secondary: '#ffcf3d', // Yellow accent
+  background: '#f5f5f5', // Light gray background
+  surface: '#ffffff', // Pure white surfaces
   text: {
-    primary: '#1a1a1a',
-    secondary: '#757575',
-    light: '#9e9e9e',
+    primary: '#212121', // Dark text
+    secondary: '#8a8a8a', // Medium gray
+    light: '#8a8a8a',
   },
-  border: '#e0e0e0',
-  success: '#424242',
-  warning: '#757575',
-  error: '#616161',
+  border: '#f5f5f5',
+  success: '#4e9c88',
+  warning: '#ffcf3d',
+  error: '#f68078', // Coral error color
+  accent: '#f68078', // Coral accent
   
-  // Category colors - all neutral
+  // Category colors - vibrant and modern
   categories: {
-    road: '#424242',
-    lighting: '#616161',
-    sanitation: '#757575',
-    parks: '#9e9e9e',
-    water: '#bdbdbd',
-    other: '#757575',
+    road: '#ffcf3d', // Yellow
+    lighting: '#f68078', // Coral
+    sanitation: '#4e9c88', // Teal
+    parks: '#8a8a8a', // Gray
+    water: '#4e9c88', // Teal
+    other: '#8a8a8a', // Gray
   }
 };
 

@@ -2,7 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Issue, User, Location } from '../types';
 
 // Base URL for the backend API
-const BASE_URL = 'http://localhost:8080/api';
+// Use your computer's IP address for mobile device access
+const BASE_URL = __DEV__ 
+  ? 'http://192.168.50.33:8080/api' // Your local IP address
+  : 'http://localhost:8080/api';
 
 class ApiService {
   private async getAuthHeaders() {
