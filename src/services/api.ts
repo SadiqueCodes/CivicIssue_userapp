@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Issue, User, Location } from '../types';
 
-// Base URL for the admin dashboard API
-const BASE_URL = 'http://localhost:3000/api'; // Update this to your admin panel URL
+// Base URL for the backend API
+const BASE_URL = 'http://localhost:8080/api';
 
 class ApiService {
   private async getAuthHeaders() {

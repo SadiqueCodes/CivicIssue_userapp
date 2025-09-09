@@ -21,6 +21,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList, Location as LocationType } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
 import { categories } from '../constants/categories';
+import ApiService from '../services/api';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'ReportIssue'>;
 
@@ -145,20 +146,44 @@ export default function ReportIssueScreen() {
 
     setLoading(true);
     
-    // Simulate API call
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      // Upload images first if any
+      let uploadedImages: string[] = [];
+      if (images.length > 0) {
+        for (const imageUri of images) {
+          try {
+            const uploadResult = await ApiService.uploadImage(imageUri);
+            uploadedImages.push(uploadResult.url);
+          } catch (error) {
+            console.warn('Image upload failed:', error);
+          }
+        }
+      }
+
+      // Create the issue
+      await ApiService.createIssue({
+        title: title.trim(),
+        description: description.trim(),
+        category: selectedCategory,
+        priority,
+        location: {
+          latitude: location.latitude,
+          longitude: location.longitude,
+          address: location.address || '',
+        },
+        images: uploadedImages,
+      });
+
       Alert.alert(
         'Success!',
         'Your issue has been reported successfully. We\'ll keep you updated on the progress.',
-        [
-          {
-            text: 'OK',
-            onPress: () => navigation.goBack(),
-          },
-        ]
+        [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
-    }, 2000);
+    } catch (error) {
+      Alert.alert('Error', 'Could not submit issue. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const renderCategory = ({ item }: { item: typeof categories[0] }) => (

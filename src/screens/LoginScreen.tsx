@@ -9,6 +9,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -16,6 +17,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
 import { colors, typography, spacing } from '../constants/theme';
+import ApiService from '../services/api';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'Login'>;
 
@@ -27,12 +29,20 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
+    if (!email.trim() || !password.trim()) {
+      Alert.alert('Error', 'Please enter both email and password');
+      return;
+    }
+
     setLoading(true);
-    // Simulate login
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const result = await ApiService.login(email, password);
       navigation.navigate('MainTabs');
-    }, 1000);
+    } catch (error) {
+      Alert.alert('Login Failed', 'Invalid email or password. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

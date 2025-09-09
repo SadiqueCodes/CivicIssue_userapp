@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -19,6 +19,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList, Issue } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
 import { categories } from '../constants/categories';
+import ApiService from '../services/api';
 
 type NavigationProp = StackNavigationProp<RootStackParamList>;
 
@@ -60,7 +61,48 @@ const recentIssues: Issue[] = [
 
 export default function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const [userName] = useState('John Doe');
+  const [userName, setUserName] = useState('User');
+  const [recentIssues, setRecentIssues] = useState<Issue[]>([]);
+  const [stats, setStats] = useState({
+    totalIssues: 0,
+    resolvedIssues: 0,
+    weeklyIssues: 0,
+    userIssues: 0,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      // Load user issues for recent activity
+      const userIssues = await ApiService.getUserIssues();
+      setRecentIssues(userIssues.slice(0, 3)); // Show latest 3
+
+      // Load overall stats
+      const statsData = await ApiService.getStats();
+      setStats({
+        totalIssues: statsData.totalIssues,
+        resolvedIssues: statsData.resolvedIssues,
+        weeklyIssues: 47, // This week's issues (you can add this to backend)
+        userIssues: statsData.userIssues || userIssues.length,
+      });
+
+      // Try to get user profile for name
+      try {
+        const profile = await ApiService.getUserProfile();
+        setUserName(profile.name);
+      } catch (error) {
+        // User might not be logged in, that's okay
+      }
+    } catch (error) {
+      console.error('Error loading data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleCategoryPress = (categoryId: string) => {
     navigation.navigate('ReportIssue');
@@ -167,21 +209,21 @@ export default function HomeScreen() {
           <Text style={styles.sectionTitle}>Overview</Text>
           <View style={styles.statsContainer}>
             <View style={styles.statCard}>
-              <Text style={styles.statValue}>1,284</Text>
+              <Text style={styles.statValue}>{loading ? '...' : stats.totalIssues.toLocaleString()}</Text>
               <Text style={styles.statLabel}>Total Issues</Text>
             </View>
             <View style={styles.statCard}>
-              <Text style={styles.statValue}>892</Text>
+              <Text style={styles.statValue}>{loading ? '...' : stats.resolvedIssues.toLocaleString()}</Text>
               <Text style={styles.statLabel}>Resolved</Text>
             </View>
           </View>
           <View style={styles.statsContainer}>
             <View style={styles.statCard}>
-              <Text style={styles.statValue}>47</Text>
+              <Text style={styles.statValue}>{loading ? '...' : stats.weeklyIssues}</Text>
               <Text style={styles.statLabel}>This Week</Text>
             </View>
             <View style={styles.statCard}>
-              <Text style={styles.statValue}>12</Text>
+              <Text style={styles.statValue}>{loading ? '...' : stats.userIssues}</Text>
               <Text style={styles.statLabel}>Your Reports</Text>
             </View>
           </View>

@@ -17,6 +17,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
 import { colors, typography, spacing } from '../constants/theme';
+import ApiService from '../services/api';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'Register'>;
 
@@ -31,12 +32,32 @@ export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
+    if (!name.trim() || !email.trim() || !password.trim()) {
+      Alert.alert('Error', 'Please fill in all required fields');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      Alert.alert('Error', 'Passwords do not match');
+      return;
+    }
+
     setLoading(true);
-    // Simulate registration
-    setTimeout(() => {
+    try {
+      const result = await ApiService.register({
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        password,
+      });
+      Alert.alert('Success', 'Account created successfully!', [
+        { text: 'OK', onPress: () => navigation.navigate('MainTabs') }
+      ]);
+    } catch (error) {
+      Alert.alert('Registration Failed', 'Could not create account. Please try again.');
+    } finally {
       setLoading(false);
-      navigation.navigate('MainTabs');
-    }, 1000);
+    }
   };
 
   return (
