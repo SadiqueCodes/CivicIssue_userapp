@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -11,188 +11,298 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 
-import { colors, typography, spacing } from '../constants/theme';
+import { RootStackParamList } from '../types';
+import { colors, typography, spacing, shadows } from '../constants/theme';
+
+type NavigationProp = StackNavigationProp<RootStackParamList>;
 
 export default function SettingsScreen() {
-  const navigation = useNavigation();
-  const [notifications, setNotifications] = React.useState(true);
-  const [locationSharing, setLocationSharing] = React.useState(true);
+  const navigation = useNavigation<NavigationProp>();
+  
+  const [settings, setSettings] = useState({
+    // Notification Settings
+    pushNotifications: true,
+    emailNotifications: true,
+    smsAlerts: false,
+    statusUpdates: true,
+    nearbyIssues: true,
+    
+    // Privacy Settings
+    locationSharing: true,
+    profileVisibility: 'public',
+    dataSharing: false,
+    analytics: true,
+    
+    // App Settings
+    language: 'hindi',
+    theme: 'light',
+    autoLocation: true,
+    offlineMode: false,
+  });
 
-  const handleLogout = () => {
+  const updateSetting = (key: string, value: any) => {
+    setSettings(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleResetSettings = () => {
     Alert.alert(
-      'Sign Out',
-      'Are you sure you want to sign out?',
+      'सेटिंग्स रीसेट / Reset Settings',
+      'क्या आप सभी सेटिंग्स को डिफ़ॉल्ट पर रीसेट करना चाहते हैं?\nDo you want to reset all settings to default?',
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: 'रद्द करें / Cancel', style: 'cancel' },
         { 
-          text: 'Sign Out', 
+          text: 'रीसेट करें / Reset', 
           style: 'destructive',
-          onPress: () => navigation.navigate('Welcome' as never)
+          onPress: () => {
+            Alert.alert('Success', 'सेटिंग्स रीसेट हो गईं / Settings have been reset');
+          }
         },
       ]
     );
   };
 
-  const SettingItem = ({ 
-    icon, 
-    title, 
-    subtitle, 
-    onPress, 
-    rightElement,
-    showArrow = true 
-  }: {
-    icon: string;
-    title: string;
-    subtitle?: string;
-    onPress?: () => void;
-    rightElement?: React.ReactNode;
-    showArrow?: boolean;
-  }) => (
-    <TouchableOpacity style={styles.settingItem} onPress={onPress}>
-      <View style={styles.settingLeft}>
-        <Ionicons name={icon as any} size={24} color={colors.primary} />
-        <View style={styles.settingText}>
-          <Text style={styles.settingTitle}>{title}</Text>
-          {subtitle && <Text style={styles.settingSubtitle}>{subtitle}</Text>}
-        </View>
+  const renderSettingItem = (
+    title: string,
+    subtitle: string,
+    settingKey: string,
+    icon: string,
+    type: 'switch' | 'select' = 'switch',
+    options?: { label: string, value: string }[]
+  ) => (
+    <View style={styles.settingItem}>
+      <View style={styles.settingIcon}>
+        <Ionicons name={icon as any} size={20} color={colors.primary} />
       </View>
-      <View style={styles.settingRight}>
-        {rightElement}
-        {showArrow && !rightElement && (
-          <Ionicons name="chevron-forward" size={20} color={colors.text.light} />
-        )}
+      
+      <View style={styles.settingContent}>
+        <Text style={styles.settingTitle}>{title}</Text>
+        <Text style={styles.settingSubtitle}>{subtitle}</Text>
       </View>
-    </TouchableOpacity>
+      
+      {type === 'switch' ? (
+        <Switch
+          value={settings[settingKey as keyof typeof settings] as boolean}
+          onValueChange={(value) => updateSetting(settingKey, value)}
+          trackColor={{ false: colors.border, true: colors.primary + '80' }}
+          thumbColor={(settings[settingKey as keyof typeof settings] as boolean) ? colors.primary : colors.text.light}
+          ios_backgroundColor={colors.border}
+        />
+      ) : (
+        <TouchableOpacity style={styles.selectButton}>
+          <Text style={styles.selectButtonText}>
+            {options?.find(opt => opt.value === settings[settingKey as keyof typeof settings])?.label || 'Select'}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.text.light} />
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
+  const renderSectionHeader = (title: string, subtitle: string, icon: string) => (
+    <View style={styles.sectionHeader}>
+      <View style={styles.sectionIconContainer}>
+        <Ionicons name={icon as any} size={20} color={colors.primary} />
+      </View>
+      <View style={styles.sectionTitleContainer}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        <Text style={styles.sectionSubtitle}>{subtitle}</Text>
+      </View>
+    </View>
   );
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
       
-      <View style={styles.header}>
-        <Text style={styles.title}>Settings</Text>
-      </View>
-
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Profile Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Account</Text>
-          <View style={styles.sectionContent}>
-            <SettingItem
-              icon="person-outline"
-              title="Profile"
-              subtitle="Manage your personal information"
-              onPress={() => navigation.navigate('Profile' as never)}
-            />
-            <SettingItem
-              icon="shield-checkmark-outline"
-              title="Privacy & Security"
-              subtitle="Manage your privacy settings"
-              onPress={() => {}}
-            />
+      {/* Header */}
+      <LinearGradient
+        colors={[colors.primary, colors.primaryDark]}
+        style={styles.header}
+      >
+        <View style={styles.headerContent}>
+          <TouchableOpacity
+            style={styles.headerBackButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color="white" />
+          </TouchableOpacity>
+          
+          <View style={styles.headerTitle}>
+            <Text style={styles.headerTitleText}>सेटिंग्स</Text>
+            <Text style={styles.headerSubtitle}>Settings & Preferences</Text>
           </View>
-        </View>
-
-        {/* Notifications Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Preferences</Text>
-          <View style={styles.sectionContent}>
-            <SettingItem
-              icon="notifications-outline"
-              title="Push Notifications"
-              subtitle="Receive updates about your reports"
-              rightElement={
-                <Switch
-                  value={notifications}
-                  onValueChange={setNotifications}
-                  trackColor={{ false: colors.border, true: colors.primary }}
-                  thumbColor={colors.surface}
-                />
-              }
-              showArrow={false}
-            />
-            <SettingItem
-              icon="location-outline"
-              title="Location Services"
-              subtitle="Allow location access for reporting"
-              rightElement={
-                <Switch
-                  value={locationSharing}
-                  onValueChange={setLocationSharing}
-                  trackColor={{ false: colors.border, true: colors.primary }}
-                  thumbColor={colors.surface}
-                />
-              }
-              showArrow={false}
-            />
-            <SettingItem
-              icon="language-outline"
-              title="Language"
-              subtitle="English"
-              onPress={() => {}}
-            />
-          </View>
-        </View>
-
-        {/* Support Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Support</Text>
-          <View style={styles.sectionContent}>
-            <SettingItem
-              icon="help-circle-outline"
-              title="Help Center"
-              subtitle="Get help and support"
-              onPress={() => {}}
-            />
-            <SettingItem
-              icon="chatbubble-outline"
-              title="Contact Us"
-              subtitle="Send feedback or report issues"
-              onPress={() => {}}
-            />
-            <SettingItem
-              icon="document-text-outline"
-              title="Privacy Policy"
-              onPress={() => {}}
-            />
-            <SettingItem
-              icon="document-outline"
-              title="Terms of Service"
-              onPress={() => {}}
-            />
-          </View>
-        </View>
-
-        {/* About Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About</Text>
-          <View style={styles.sectionContent}>
-            <SettingItem
-              icon="information-circle-outline"
-              title="App Version"
-              subtitle="1.0.0"
-              showArrow={false}
-            />
-            <SettingItem
-              icon="star-outline"
-              title="Rate App"
-              subtitle="Help us improve"
-              onPress={() => {}}
-            />
-          </View>
-        </View>
-
-        {/* Logout */}
-        <View style={styles.section}>
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={24} color={colors.error} />
-            <Text style={styles.logoutText}>Sign Out</Text>
+          
+          <TouchableOpacity
+            style={styles.resetButton}
+            onPress={handleResetSettings}
+          >
+            <Ionicons name="refresh" size={20} color="white" />
           </TouchableOpacity>
         </View>
+      </LinearGradient>
 
-        <View style={{ height: 50 }} />
+      <ScrollView 
+        style={styles.content}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* Notification Settings */}
+        <View style={styles.section}>
+          {renderSectionHeader(
+            'सूचना सेटिंग्स',
+            'Notification Settings', 
+            'notifications-outline'
+          )}
+          
+          <View style={styles.settingsGroup}>
+            {renderSettingItem(
+              'पुश नोटिफिकेशन',
+              'Receive push notifications for updates',
+              'pushNotifications',
+              'phone-portrait-outline'
+            )}
+            
+            {renderSettingItem(
+              'ईमेल नोटिफिकेशन',
+              'Get email updates about your reports',
+              'emailNotifications',
+              'mail-outline'
+            )}
+            
+            {renderSettingItem(
+              'SMS अलर्ट',
+              'Receive SMS alerts for urgent updates',
+              'smsAlerts',
+              'chatbubble-outline'
+            )}
+            
+            {renderSettingItem(
+              'स्थिति अपडेट',
+              'Get notified when issue status changes',
+              'statusUpdates',
+              'sync-outline'
+            )}
+            
+            {renderSettingItem(
+              'आस-पास की समस्याएं',
+              'Notifications for nearby issues',
+              'nearbyIssues',
+              'location-outline'
+            )}
+          </View>
+        </View>
+
+        {/* Privacy Settings */}
+        <View style={styles.section}>
+          {renderSectionHeader(
+            'गोपनीयता सेटिंग्स',
+            'Privacy & Security Settings',
+            'shield-checkmark-outline'
+          )}
+          
+          <View style={styles.settingsGroup}>
+            {renderSettingItem(
+              'स्थान साझाकरण',
+              'Share location for better issue reporting',
+              'locationSharing',
+              'location-outline'
+            )}
+            
+            {renderSettingItem(
+              'डेटा साझाकरण',
+              'Share anonymized data for city analytics',
+              'dataSharing',
+              'analytics-outline'
+            )}
+            
+            {renderSettingItem(
+              'उपयोग विश्लेषण',
+              'Help improve app with usage analytics',
+              'analytics',
+              'stats-chart-outline'
+            )}
+          </View>
+        </View>
+
+        {/* App Settings */}
+        <View style={styles.section}>
+          {renderSectionHeader(
+            'ऐप सेटिंग्स',
+            'Application Settings',
+            'settings-outline'
+          )}
+          
+          <View style={styles.settingsGroup}>
+            {renderSettingItem(
+              'ऑटो लोकेशन',
+              'Automatically detect location when reporting',
+              'autoLocation',
+              'navigate-outline'
+            )}
+            
+            {renderSettingItem(
+              'ऑफलाइन मोड',
+              'Save reports when no internet connection',
+              'offlineMode',
+              'cloud-offline-outline'
+            )}
+          </View>
+        </View>
+
+        {/* Support & Info */}
+        <View style={styles.section}>
+          {renderSectionHeader(
+            'सहायता और जानकारी',
+            'Support & Information',
+            'help-circle-outline'
+          )}
+          
+          <View style={styles.settingsGroup}>
+            <TouchableOpacity style={styles.settingItem}>
+              <View style={styles.settingIcon}>
+                <Ionicons name="help-circle-outline" size={20} color={colors.primary} />
+              </View>
+              <View style={styles.settingContent}>
+                <Text style={styles.settingTitle}>सहायता केंद्र</Text>
+                <Text style={styles.settingSubtitle}>Help Center & FAQ</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.text.light} />
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.settingItem}>
+              <View style={styles.settingIcon}>
+                <Ionicons name="star-outline" size={20} color={colors.primary} />
+              </View>
+              <View style={styles.settingContent}>
+                <Text style={styles.settingTitle}>ऐप को रेट करें</Text>
+                <Text style={styles.settingSubtitle}>Rate NagarMitram on Store</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.text.light} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* App Info */}
+        <View style={styles.appInfoSection}>
+          <View style={styles.appInfoCard}>
+            <View style={styles.appLogo}>
+              <LinearGradient
+                colors={[colors.primary, colors.primaryDark]}
+                style={styles.appLogoGradient}
+              >
+                <Text style={styles.appLogoIcon}>🏛️</Text>
+              </LinearGradient>
+            </View>
+            
+            <Text style={styles.appName}>NagarMitram</Text>
+            <Text style={styles.appVersion}>संस्करण 1.0.0 / Version 1.0.0</Text>
+            <Text style={styles.appTagline}>Jharkhand Civic Platform</Text>
+          </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -204,80 +314,177 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    backgroundColor: colors.surface,
+    paddingTop: 50,
+    paddingBottom: spacing.lg,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
   },
-  title: {
-    fontSize: typography.fontSizes.xxl,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.text.primary,
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerBackButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  headerTitleText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: 'white',
+    marginBottom: 2,
+  },
+  headerSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  resetButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   content: {
     flex: 1,
   },
+  scrollContent: {
+    paddingBottom: spacing.xl,
+  },
   section: {
-    marginTop: spacing.lg,
+    paddingTop: spacing.lg,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.lg,
+  },
+  sectionIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.surfaceVariant,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.md,
+  },
+  sectionTitleContainer: {
+    flex: 1,
   },
   sectionTitle: {
-    fontSize: typography.fontSizes.sm,
-    fontWeight: typography.fontWeights.semibold,
-    color: colors.text.secondary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: spacing.sm,
-    marginHorizontal: spacing.lg,
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text.primary,
+    marginBottom: 2,
   },
-  sectionContent: {
+  sectionSubtitle: {
+    fontSize: 12,
+    color: colors.text.secondary,
+  },
+  settingsGroup: {
     backgroundColor: colors.surface,
     marginHorizontal: spacing.lg,
-    borderRadius: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
     overflow: 'hidden',
+    ...shadows.sm,
   },
   settingItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  settingLeft: {
-    flexDirection: 'row',
+  settingIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceVariant,
+    justifyContent: 'center',
     alignItems: 'center',
-    flex: 1,
+    marginRight: spacing.md,
   },
-  settingText: {
-    marginLeft: spacing.md,
+  settingContent: {
     flex: 1,
   },
   settingTitle: {
-    fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.medium,
+    fontSize: 14,
+    fontWeight: '600',
     color: colors.text.primary,
+    marginBottom: 2,
   },
   settingSubtitle: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: 11,
     color: colors.text.secondary,
-    marginTop: spacing.xs / 2,
+    lineHeight: 14,
   },
-  settingRight: {
+  selectButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: colors.surfaceVariant,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: 8,
+    gap: spacing.xs,
   },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+  selectButtonText: {
+    fontSize: 12,
+    color: colors.text.primary,
+    fontWeight: '500',
+  },
+  appInfoSection: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+  },
+  appInfoCard: {
     backgroundColor: colors.surface,
-    marginHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: 12,
-    gap: spacing.sm,
+    borderRadius: 20,
+    padding: spacing.xl,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.md,
   },
-  logoutText: {
-    fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.semibold,
-    color: colors.error,
+  appLogo: {
+    marginBottom: spacing.lg,
+  },
+  appLogoGradient: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...shadows.md,
+  },
+  appLogoIcon: {
+    fontSize: 30,
+  },
+  appName: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.text.primary,
+    marginBottom: spacing.xs,
+  },
+  appVersion: {
+    fontSize: 12,
+    color: colors.text.secondary,
+    marginBottom: spacing.xs,
+  },
+  appTagline: {
+    fontSize: 12,
+    color: colors.primary,
+    fontWeight: '500',
   },
 });

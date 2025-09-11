@@ -7,7 +7,6 @@ import {
   SafeAreaView,
   StatusBar,
   ScrollView,
-  Image,
   FlatList,
   Dimensions,
 } from 'react-native';
@@ -25,242 +24,254 @@ type NavigationProp = StackNavigationProp<RootStackParamList>;
 
 const { width } = Dimensions.get('window');
 
-// Mock data
+// Jharkhand demo data
 const recentIssues: Issue[] = [
   {
     id: '1',
-    title: 'Pothole on Main Street',
-    description: 'Large pothole causing traffic issues',
+    title: 'Pothole on Kanke Road',
+    description: 'Large pothole near medical college causing traffic issues',
     category: 'road',
     priority: 'high',
     status: 'new',
     location: {
-      latitude: 40.7128,
-      longitude: -74.0060,
-      address: 'Main St & 5th Ave',
+      latitude: 23.3441,
+      longitude: 85.3096,
+      address: 'Kanke Road, Ranchi',
     },
     reportedBy: 'user123',
     reportedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
   },
   {
     id: '2',
-    title: 'Broken Street Light',
-    description: 'Street light not working for 3 days',
+    title: 'Street Light Issue',
+    description: 'Street light not working in Upper Bazaar area',
     category: 'lighting',
     priority: 'medium',
     status: 'in-progress',
     location: {
-      latitude: 40.7260,
-      longitude: -73.9960,
-      address: 'Park Avenue',
+      latitude: 23.3459,
+      longitude: 85.3094,
+      address: 'Upper Bazaar, Ranchi',
     },
     reportedBy: 'user456',
     reportedAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
   },
 ];
 
+const quickActions = [
+  { 
+    id: 1, 
+    title: 'Report Issue', 
+    icon: 'add-circle', 
+    color: colors.primary,
+    screen: 'ReportIssue',
+    description: 'समस्या रिपोर्ट करें'
+  },
+  { 
+    id: 2, 
+    title: 'My Reports', 
+    icon: 'list', 
+    color: colors.accent,
+    screen: 'MyIssues',
+    description: 'मेरी शिकायतें'
+  },
+  { 
+    id: 3, 
+    title: 'Near Me', 
+    icon: 'location', 
+    color: colors.primaryLight,
+    screen: 'Map',
+    description: 'आस-पास की समस्याएं'
+  },
+  { 
+    id: 4, 
+    title: 'Emergency', 
+    icon: 'warning', 
+    color: colors.error,
+    screen: 'Emergency',
+    description: 'आपातकाल'
+  },
+];
+
 export default function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const [userName, setUserName] = useState('User');
-  const [recentIssues, setRecentIssues] = useState<Issue[]>([]);
-  const [stats, setStats] = useState({
-    totalIssues: 0,
-    resolvedIssues: 0,
-    weeklyIssues: 0,
-    userIssues: 0,
-  });
-  const [loading, setLoading] = useState(true);
+  const [userName, setUserName] = useState('Rajesh Kumar');
+  const [issues, setIssues] = useState<Issue[]>(recentIssues);
 
   useEffect(() => {
-    loadData();
+    loadRecentIssues();
   }, []);
 
-  const loadData = async () => {
+  const loadRecentIssues = async () => {
     try {
-      // Load user issues for recent activity
-      const userIssues = await ApiService.getUserIssues();
-      setRecentIssues(userIssues.slice(0, 3)); // Show latest 3
-
-      // Load overall stats
-      const statsData = await ApiService.getStats();
-      setStats({
-        totalIssues: statsData.totalIssues,
-        resolvedIssues: statsData.resolvedIssues,
-        weeklyIssues: 47, // This week's issues (you can add this to backend)
-        userIssues: statsData.userIssues || userIssues.length,
-      });
-
-      // Try to get user profile for name
-      try {
-        const profile = await ApiService.getUserProfile();
-        setUserName(profile.name);
-      } catch (error) {
-        // User might not be logged in, that's okay
-      }
+      // Replace with actual API call
+      setIssues(recentIssues);
     } catch (error) {
-      console.error('Error loading data:', error);
-    } finally {
-      setLoading(false);
+      console.error('Error loading issues:', error);
     }
   };
 
-  const handleCategoryPress = (categoryId: string) => {
-    navigation.navigate('ReportIssue');
-  };
+  const renderQuickAction = ({ item }: { item: typeof quickActions[0] }) => (
+    <TouchableOpacity
+      style={styles.actionCard}
+      onPress={() => navigation.navigate(item.screen as keyof RootStackParamList)}
+      activeOpacity={0.8}
+    >
+      <LinearGradient
+        colors={[item.color, item.color + '80']}
+        style={styles.actionGradient}
+      >
+        <View style={styles.actionIcon}>
+          <Ionicons name={item.icon as any} size={28} color="white" />
+        </View>
+        <Text style={styles.actionTitle}>{item.title}</Text>
+        <Text style={styles.actionDescription}>{item.description}</Text>
+      </LinearGradient>
+    </TouchableOpacity>
+  );
 
-  const handleIssuePress = (issueId: string) => {
-    navigation.navigate('IssueDetails', { issueId });
-  };
+  const renderIssueCard = ({ item }: { item: Issue }) => {
+    const getPriorityColor = (priority: string) => {
+      switch (priority) {
+        case 'high': return colors.error;
+        case 'medium': return colors.warning;
+        case 'low': return colors.success;
+        default: return colors.text.secondary;
+      }
+    };
 
-  const renderRecentIssue = ({ item }: { item: Issue }) => {
-    const category = categories.find(cat => cat.id === item.category);
+    const getStatusIcon = (status: string) => {
+      switch (status) {
+        case 'new': return 'time-outline';
+        case 'in-progress': return 'construct-outline';
+        case 'resolved': return 'checkmark-circle-outline';
+        default: return 'help-circle-outline';
+      }
+    };
+
     return (
-      <TouchableOpacity
+      <TouchableOpacity 
         style={styles.issueCard}
-        onPress={() => handleIssuePress(item.id)}
+        onPress={() => navigation.navigate('IssueDetails', { issueId: item.id })}
+        activeOpacity={0.9}
       >
         <View style={styles.issueHeader}>
-          <View style={styles.issueCategory}>
-            <Text style={styles.issueCategoryEmoji}>{category?.icon}</Text>
-            <Text style={styles.issueCategoryText}>{category?.name}</Text>
+          <View style={styles.issueMeta}>
+            <View style={[styles.priorityBadge, { backgroundColor: getPriorityColor(item.priority) }]}>
+              <Text style={styles.priorityText}>{item.priority.toUpperCase()}</Text>
+            </View>
+            <View style={styles.statusContainer}>
+              <Ionicons name={getStatusIcon(item.status) as any} size={14} color={colors.text.secondary} />
+              <Text style={styles.statusText}>{item.status}</Text>
+            </View>
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
-            <Text style={styles.statusText}>{item.status}</Text>
+          <View style={styles.categoryBadge}>
+            <Text style={styles.categoryText}>{item.category}</Text>
           </View>
         </View>
+        
         <Text style={styles.issueTitle}>{item.title}</Text>
-        <Text style={styles.issueLocation}>📍 {item.location.address}</Text>
-        <Text style={styles.issueTime}>{getTimeAgo(item.reportedAt)}</Text>
+        <Text style={styles.issueDescription} numberOfLines={2}>{item.description}</Text>
+        
+        <View style={styles.issueFooter}>
+          <View style={styles.locationContainer}>
+            <Ionicons name="location-outline" size={14} color={colors.text.secondary} />
+            <Text style={styles.locationText} numberOfLines={1}>{item.location.address}</Text>
+          </View>
+          <Text style={styles.timeText}>
+            {Math.floor((Date.now() - item.reportedAt.getTime()) / (1000 * 60 * 60))}h ago
+          </Text>
+        </View>
       </TouchableOpacity>
     );
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'new': return '#616161';
-      case 'in-progress': return '#757575';
-      case 'resolved': return '#424242';
-      default: return colors.text.light;
-    }
-  };
-
-  const getTimeAgo = (date: Date) => {
-    const hours = Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60));
-    if (hours < 1) return 'Just now';
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    return `${days}d ago`;
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
       
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Good morning</Text>
+      {/* Header */}
+      <LinearGradient
+        colors={[colors.primary, colors.primaryLight]}
+        style={styles.header}
+      >
+        <View style={styles.headerContent}>
+          <View style={styles.greetingSection}>
+            <Text style={styles.greeting}>नमस्ते!🙏</Text>
             <Text style={styles.userName}>{userName}</Text>
           </View>
+          
           <TouchableOpacity 
             style={styles.profileButton}
             onPress={() => navigation.navigate('Profile')}
           >
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>JD</Text>
+              <Text style={styles.avatarText}>RK</Text>
             </View>
           </TouchableOpacity>
+        </View>
+      </LinearGradient>
+
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Quick Stats */}
+        <View style={styles.statsContainer}>
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>12</Text>
+            <Text style={styles.statLabel}>मेरी रिपोर्ट्स</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>8</Text>
+            <Text style={styles.statLabel}>हल हुई</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>4</Text>
+            <Text style={styles.statLabel}>प्रगति में</Text>
+          </View>
         </View>
 
         {/* Quick Actions */}
-        <View style={styles.quickActions}>
-          <TouchableOpacity
-            style={styles.primaryAction}
-            onPress={() => navigation.navigate('ReportIssue')}
-          >
-            <View style={styles.actionIcon}>
-              <Ionicons name="add" size={20} color={colors.surface} />
-            </View>
-            <Text style={styles.actionText}>Report Issue</Text>
-          </TouchableOpacity>
-        </View>
-        
-        <View style={styles.secondaryActions}>
-          <TouchableOpacity 
-            style={styles.secondaryAction}
-            onPress={() => navigation.navigate('SearchIssues')}
-          >
-            <Ionicons name="search-outline" size={18} color={colors.text.secondary} />
-            <Text style={styles.secondaryActionText}>Search Issues</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={styles.secondaryAction}
-            onPress={() => navigation.navigate('MapView', { showNearby: true })}
-          >
-            <Ionicons name="location-outline" size={18} color={colors.text.secondary} />
-            <Text style={styles.secondaryActionText}>Issues Near Me</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Stats */}
-        <View style={styles.statsSection}>
-          <Text style={styles.sectionTitle}>Overview</Text>
-          <View style={styles.statsContainer}>
-            <View style={styles.statCard}>
-              <Text style={styles.statValue}>{loading ? '...' : stats.totalIssues.toLocaleString()}</Text>
-              <Text style={styles.statLabel}>Total Issues</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statValue}>{loading ? '...' : stats.resolvedIssues.toLocaleString()}</Text>
-              <Text style={styles.statLabel}>Resolved</Text>
-            </View>
-          </View>
-          <View style={styles.statsContainer}>
-            <View style={styles.statCard}>
-              <Text style={styles.statValue}>{loading ? '...' : stats.weeklyIssues}</Text>
-              <Text style={styles.statLabel}>This Week</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Text style={styles.statValue}>{loading ? '...' : stats.userIssues}</Text>
-              <Text style={styles.statLabel}>Your Reports</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Recent Activity */}
-        <View style={styles.section}>
+        <View style={styles.sectionContainer}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Recent Activity</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('MyIssues')}>
-              <Text style={styles.seeAllText}>View all</Text>
-            </TouchableOpacity>
+            <Text style={styles.sectionTitle}>तुरंत कार्रवाई</Text>
+            <Text style={styles.sectionSubtitle}>Quick Actions</Text>
           </View>
-          
-          <View style={styles.activityList}>
-            {recentIssues.map((issue) => (
-              <TouchableOpacity 
-                key={issue.id}
-                style={styles.activityItem}
-                onPress={() => handleIssuePress(issue.id)}
-              >
-                <View style={styles.activityContent}>
-                  <Text style={styles.activityTitle}>{issue.title}</Text>
-                  <Text style={styles.activityLocation}>{issue.location.address}</Text>
-                  <View style={styles.activityMeta}>
-                    <View style={[styles.statusDot, { backgroundColor: getStatusColor(issue.status) }]} />
-                    <Text style={styles.activityStatus}>{issue.status}</Text>
-                    <Text style={styles.activityTime}>{getTimeAgo(issue.reportedAt)}</Text>
-                  </View>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.text.light} />
-              </TouchableOpacity>
-            ))}
-          </View>
+          <FlatList
+            data={quickActions}
+            renderItem={renderQuickAction}
+            keyExtractor={(item) => item.id.toString()}
+            numColumns={2}
+            scrollEnabled={false}
+            columnWrapperStyle={styles.actionsRow}
+            contentContainerStyle={styles.actionsContainer}
+          />
         </View>
 
-        <View style={{ height: 100 }} />
+        {/* Recent Issues */}
+        <View style={styles.sectionContainer}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>हाल की समस्याएं</Text>
+            <Text style={styles.sectionSubtitle}>Recent Issues in Your Area</Text>
+          </View>
+          
+          <FlatList
+            data={issues}
+            renderItem={renderIssueCard}
+            keyExtractor={(item) => item.id}
+            scrollEnabled={false}
+            contentContainerStyle={styles.issuesContainer}
+          />
+          
+          <TouchableOpacity 
+            style={styles.viewAllButton}
+            onPress={() => navigation.navigate('MyIssues')}
+          >
+            <Text style={styles.viewAllText}>सभी देखें / View All</Text>
+            <Ionicons name="arrow-forward" size={16} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Bottom Padding */}
+        <View style={{ height: spacing.xl }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -271,190 +282,254 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  scrollView: {
-    flex: 1,
-  },
   header: {
+    paddingTop: 50,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xl,
+  },
+  headerContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xl,
-    backgroundColor: colors.surface,
+    alignItems: 'flex-start',
+  },
+  greetingSection: {
+    flex: 1,
   },
   greeting: {
-    fontSize: typography.fontSizes.sm,
-    color: colors.text.secondary,
-    fontWeight: typography.fontWeights.normal,
+    fontSize: 24,
+    fontWeight: '700',
+    color: 'white',
+    marginBottom: 4,
   },
   userName: {
-    fontSize: typography.fontSizes.xl,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.text.primary,
-    marginTop: spacing.xs / 2,
+    fontSize: 18,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.9)',
+    marginBottom: 4,
+  },
+  location: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.7)',
   },
   profileButton: {
-    padding: spacing.xs,
+    position: 'relative',
   },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.text.secondary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarText: {
-    fontSize: typography.fontSizes.xs,
-    fontWeight: typography.fontWeights.semibold,
-    color: colors.surface,
-  },
-  quickActions: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-  },
-  primaryAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primary,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    borderRadius: 8,
-  },
-  actionIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: spacing.md,
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.3)',
   },
-  actionText: {
-    fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.semibold,
-    color: colors.surface,
+  avatarText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: 'white',
   },
-  secondaryActions: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  secondaryAction: {
-    flexDirection: 'row',
+  notificationBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.error,
+    justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
-  secondaryActionText: {
-    fontSize: typography.fontSizes.sm,
-    fontWeight: typography.fontWeights.medium,
-    color: colors.text.secondary,
-    marginLeft: spacing.sm,
+  notificationText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: 'white',
   },
-  statsSection: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
-  sectionTitle: {
-    fontSize: typography.fontSizes.lg,
-    fontWeight: typography.fontWeights.semibold,
-    color: colors.text.primary,
-    marginBottom: spacing.md,
+  content: {
+    flex: 1,
+    backgroundColor: colors.background,
   },
   statsContainer: {
     flexDirection: 'row',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
     gap: spacing.md,
-    marginBottom: spacing.md,
   },
   statCard: {
     flex: 1,
     backgroundColor: colors.surface,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.md,
+    borderRadius: 12,
     alignItems: 'center',
+    borderLeftWidth: 4,
+    borderLeftColor: colors.primary,
+    ...shadows.sm,
   },
-  statValue: {
-    fontSize: typography.fontSizes.xl,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.text.primary,
-    marginBottom: spacing.xs,
+  statNumber: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: colors.primary,
+    marginBottom: 2,
   },
   statLabel: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: 12,
     color: colors.text.secondary,
-    fontWeight: typography.fontWeights.normal,
     textAlign: 'center',
   },
-  section: {
+  sectionContainer: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
+    marginBottom: spacing.lg,
   },
   sectionHeader: {
+    marginBottom: spacing.md,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.text.primary,
+    marginBottom: 2,
+  },
+  sectionSubtitle: {
+    fontSize: 14,
+    color: colors.text.secondary,
+  },
+  actionsContainer: {
+    gap: spacing.md,
+  },
+  actionsRow: {
+    justifyContent: 'space-between',
+  },
+  actionCard: {
+    width: (width - spacing.lg * 3) / 2,
+    height: 120,
+    borderRadius: 16,
+    overflow: 'hidden',
+    ...shadows.md,
+  },
+  actionGradient: {
+    flex: 1,
+    padding: spacing.md,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  actionIcon: {
+    marginBottom: spacing.sm,
+  },
+  actionTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: 'white',
+    textAlign: 'center',
+    marginBottom: 2,
+  },
+  actionDescription: {
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.8)',
+    textAlign: 'center',
+  },
+  issuesContainer: {
+    gap: spacing.md,
+  },
+  issueCard: {
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.sm,
+  },
+  issueHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
-  seeAllText: {
-    fontSize: typography.fontSizes.sm,
+  issueMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  priorityBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  priorityText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: 'white',
+  },
+  statusContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  statusText: {
+    fontSize: 11,
     color: colors.text.secondary,
-    fontWeight: typography.fontWeights.medium,
+    textTransform: 'capitalize',
   },
-  activityList: {
-    backgroundColor: colors.surface,
+  categoryBadge: {
+    backgroundColor: colors.surfaceVariant,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  categoryText: {
+    fontSize: 10,
+    color: colors.primary,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+  },
+  issueTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.text.primary,
+    marginBottom: spacing.xs,
+  },
+  issueDescription: {
+    fontSize: 13,
+    color: colors.text.secondary,
+    lineHeight: 18,
+    marginBottom: spacing.sm,
+  },
+  issueFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  locationContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 4,
+  },
+  locationText: {
+    fontSize: 12,
+    color: colors.text.secondary,
+    flex: 1,
+  },
+  timeText: {
+    fontSize: 11,
+    color: colors.text.light,
+    fontWeight: '500',
+  },
+  viewAllButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.md,
+    marginTop: spacing.md,
+    backgroundColor: colors.surfaceVariant,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  activityItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  activityContent: {
-    flex: 1,
-  },
-  activityTitle: {
-    fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.medium,
-    color: colors.text.primary,
-    marginBottom: spacing.xs,
-  },
-  activityLocation: {
-    fontSize: typography.fontSizes.sm,
-    color: colors.text.secondary,
-    marginBottom: spacing.sm,
-  },
-  activityMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: spacing.xs,
-  },
-  activityStatus: {
-    fontSize: typography.fontSizes.xs,
-    color: colors.text.secondary,
-    textTransform: 'capitalize',
-    marginRight: spacing.sm,
-  },
-  activityTime: {
-    fontSize: typography.fontSizes.xs,
-    color: colors.text.light,
+  viewAllText: {
+    fontSize: 14,
+    color: colors.primary,
+    fontWeight: '600',
   },
 });

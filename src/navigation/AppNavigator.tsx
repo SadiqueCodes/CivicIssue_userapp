@@ -118,10 +118,7 @@ export default function AppNavigator() {
           name="Profile" 
           component={ProfileScreen}
           options={{
-            headerShown: true,
-            title: 'Profile',
-            headerStyle: { backgroundColor: colors.surface },
-            headerTitleStyle: { color: colors.text.primary },
+            headerShown: false,
           }}
         />
         <Stack.Screen 

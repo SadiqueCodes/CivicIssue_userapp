@@ -6,251 +6,420 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
+  Dimensions,
+  Image,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
-import { colors, typography, spacing } from '../constants/theme';
+import { colors, typography, spacing, shadows } from '../constants/theme';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'Welcome'>;
+
+const { width, height } = Dimensions.get('window');
 
 export default function WelcomeScreen() {
   const navigation = useNavigation<NavigationProp>();
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      <View style={styles.gradient}>
-        <View style={styles.content}>
-          <View style={styles.hero}>
-            <View style={styles.heroIcon}>
-              <Text style={styles.heroEmoji}>🏛️</Text>
-            </View>
-            <Text style={styles.title}>CivicReport</Text>
-            <Text style={styles.subtitle}>
-              Make your community better by reporting issues that matter
-            </Text>
-          </View>
-
-          <View style={styles.features}>
-            <View style={styles.featureRow}>
-              <View style={styles.featureCard}>
-                <View style={styles.featureIconContainer}>
-                  <Ionicons name="location" size={14} color={colors.primary} />
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.primary} />
+      
+      <ScrollView 
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        {/* Hero Section with Gradient */}
+        <LinearGradient
+          colors={[colors.primary, colors.primaryDark, colors.primary]}
+          style={styles.heroSection}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <SafeAreaView style={styles.heroSafeArea}>
+            <View style={styles.heroContent}>
+              {/* Animated Logo */}
+              <View style={styles.logoContainer}>
+                <View style={styles.logoCircle}>
+                  <Image 
+                    source={require('../../assets/logo-transparent.png')} 
+                    style={styles.logoImage}
+                    resizeMode="contain"
+                  />
                 </View>
-                <Text style={styles.featureTitle}>Smart Location</Text>
-                <Text style={styles.featureText}>Automatic GPS detection</Text>
+                <View style={styles.pulseRing1} />
+                <View style={styles.pulseRing2} />
               </View>
               
-              <View style={styles.featureCard}>
-                <View style={styles.featureIconContainer}>
-                  <Ionicons name="camera" size={14} color={colors.primary} />
-                </View>
-                <Text style={styles.featureTitle}>Photo Evidence</Text>
-                <Text style={styles.featureText}>Document with photos</Text>
+              {/* Main Title */}
+              <Text style={styles.mainTitle}>NagarMitram</Text>
+              <Text style={styles.subtitle}>Jharkhand</Text>
+              
+              {/* Tagline */}
+              <View style={styles.taglineContainer}>
+                <Text style={styles.taglineHindi}>आपका डिजिटल नागरिक सहायक</Text>
+                <Text style={styles.taglineEnglish}>Your Digital Civic Assistant</Text>
               </View>
             </View>
             
-            <View style={styles.featureRow}>
-              <View style={styles.featureCard}>
-                <View style={styles.featureIconContainer}>
-                  <Ionicons name="notifications" size={14} color={colors.primary} />
-                </View>
-                <Text style={styles.featureTitle}>Live Updates</Text>
-                <Text style={styles.featureText}>Real-time progress tracking</Text>
-              </View>
-              
-              <View style={styles.featureCard}>
-                <View style={styles.featureIconContainer}>
-                  <Ionicons name="people" size={14} color={colors.primary} />
-                </View>
-                <Text style={styles.featureTitle}>Community</Text>
-                <Text style={styles.featureText}>Help your neighborhood</Text>
-              </View>
-            </View>
-          </View>
+            {/* Decorative Elements */}
+            <View style={styles.decorativeCircle1} />
+            <View style={styles.decorativeCircle2} />
+            <View style={styles.decorativeCircle3} />
+          </SafeAreaView>
+        </LinearGradient>
 
-          <View style={styles.stats}>
-            <Text style={styles.statsTitle}>Trusted by thousands of citizens</Text>
-            <View style={styles.statsRow}>
-              <View style={styles.statItem}>
-                <Text style={styles.statNumber}>1,284</Text>
-                <Text style={styles.statLabel}>Issues Reported</Text>
-              </View>
-              <View style={styles.statItem}>
-                <Text style={styles.statNumber}>892</Text>
-                <Text style={styles.statLabel}>Issues Resolved</Text>
-              </View>
-              <View style={styles.statItem}>
-                <Text style={styles.statNumber}>3.2</Text>
-                <Text style={styles.statLabel}>Avg Days to Fix</Text>
-              </View>
-            </View>
+        {/* Bottom Section */}
+        <View style={styles.bottomSection}>
+        {/* Quick Stats */}
+        <View style={styles.quickStats}>
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>2.8K+</Text>
+            <Text style={styles.statLabel}>समस्याएं हल</Text>
           </View>
-
-          <View style={styles.actions}>
-            <TouchableOpacity
-              style={styles.primaryButton}
-              onPress={() => navigation.navigate('Register')}
-            >
-              <Text style={styles.primaryButtonText}>Get Started</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={styles.secondaryButton}
-              onPress={() => navigation.navigate('Login')}
-            >
-              <Text style={styles.secondaryButtonText}>Already have an account? Sign In</Text>
-            </TouchableOpacity>
+          <View style={styles.statDivider} />
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>4.5⭐</Text>
+            <Text style={styles.statLabel}>यूजर रेटिंग</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>24/7</Text>
+            <Text style={styles.statLabel}>सपोर्ट</Text>
           </View>
         </View>
-      </View>
-    </SafeAreaView>
+
+        {/* Features Grid */}
+        <View style={styles.featuresGrid}>
+          <Text style={styles.featuresTitle}>Why Choose NagarMitram?</Text>
+          
+          <View style={styles.featuresList}>
+            <View style={styles.featureItem}>
+              <View style={styles.featureIcon}>
+                <Ionicons name="flash" size={20} color={colors.primary} />
+              </View>
+              <View style={styles.featureContent}>
+                <Text style={styles.featureTitle}>तुरंत रिपोर्ट करें</Text>
+                <Text style={styles.featureDesc}>Report issues instantly with photo proof</Text>
+              </View>
+            </View>
+            
+            <View style={styles.featureItem}>
+              <View style={styles.featureIcon}>
+                <Ionicons name="eye" size={20} color={colors.primary} />
+              </View>
+              <View style={styles.featureContent}>
+                <Text style={styles.featureTitle}>प्रगति ट्रैक करें</Text>
+                <Text style={styles.featureDesc}>Track progress from report to resolution</Text>
+              </View>
+            </View>
+            
+            <View style={styles.featureItem}>
+              <View style={styles.featureIcon}>
+                <Ionicons name="people" size={20} color={colors.primary} />
+              </View>
+              <View style={styles.featureContent}>
+                <Text style={styles.featureTitle}>समुदाय से जुड़ें</Text>
+                <Text style={styles.featureDesc}>Connect with your local community</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Action Buttons */}
+        <View style={styles.actionButtons}>
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={() => navigation.navigate('Register')}
+            activeOpacity={0.8}
+          >
+            <LinearGradient
+              colors={[colors.primary, colors.primaryDark]}
+              style={styles.buttonGradient}
+            >
+              <Ionicons name="rocket" size={20} color="white" style={{ marginRight: 8 }} />
+              <Text style={styles.primaryButtonText}>शुरू करें</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={() => navigation.navigate('Login')}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.secondaryButtonText}>
+              Already have account? <Text style={styles.loginLink}>Login</Text>
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Bottom Decoration */}
+        <View style={styles.bottomDecoration}>
+          <View style={styles.decorativeDot} />
+          <View style={styles.decorativeDot} />
+          <View style={styles.decorativeDot} />
+        </View>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  gradient: {
-    flex: 1,
     backgroundColor: colors.surface,
   },
-  content: {
+  scrollView: {
     flex: 1,
-    padding: spacing.lg,
-    justifyContent: 'space-between',
   },
-  hero: {
-    alignItems: 'center',
-    marginTop: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  heroIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 12,
-    backgroundColor: colors.background,
+  heroSection: {
+    minHeight: height * 0.6,
+    position: 'relative',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
+    overflow: 'hidden',
   },
-  heroEmoji: {
-    fontSize: 24,
-  },
-  title: {
-    fontSize: typography.fontSizes.xl,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.text.primary,
-    marginBottom: spacing.xs,
-  },
-  subtitle: {
-    fontSize: typography.fontSizes.sm,
-    color: colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 20,
-    paddingHorizontal: spacing.md,
-  },
-  features: {
-    marginBottom: spacing.xl,
-  },
-  featureRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  featureCard: {
+  heroSafeArea: {
     flex: 1,
-    backgroundColor: colors.surface,
-    padding: spacing.sm,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    minHeight: 60,
-  },
-  featureIconContainer: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.background,
+    width: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.xs,
+    paddingTop: 40,
   },
-  featureTitle: {
-    fontSize: typography.fontSizes.xs,
-    fontWeight: typography.fontWeights.semibold,
-    color: colors.text.primary,
-    textAlign: 'center',
-    marginBottom: 2,
-  },
-  featureText: {
-    fontSize: 10,
-    color: colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 14,
-  },
-  stats: {
+  heroContent: {
     alignItems: 'center',
-    marginBottom: spacing.xl,
+    zIndex: 2,
   },
-  statsTitle: {
-    fontSize: typography.fontSizes.md,
-    color: colors.text.secondary,
-    textAlign: 'center',
+  logoContainer: {
+    position: 'relative',
     marginBottom: spacing.lg,
   },
-  statsRow: {
-    flexDirection: 'row',
-    gap: spacing.xl,
+  logoCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.3)',
   },
-  statItem: {
+  logoImage: {
+    width: 108,
+    height: 108,
+    alignSelf: 'center',
+  },
+  pulseRing1: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.2)',
+    top: -10,
+    left: -10,
+  },
+  pulseRing2: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    top: -20,
+    left: -20,
+  },
+  mainTitle: {
+    fontSize: 42,
+    fontWeight: '800',
+    color: 'white',
+    textAlign: 'center',
+    marginBottom: 4,
+    textShadowColor: 'rgba(0,0,0,0.1)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
+  subtitle: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: 'rgba(255,255,255,0.8)',
+    marginBottom: spacing.lg,
+  },
+  taglineContainer: {
+    alignItems: 'center',
+  },
+  taglineHindi: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: 'white',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  taglineEnglish: {
+    fontSize: 14,
+    fontWeight: '400',
+    color: 'rgba(255,255,255,0.9)',
+    textAlign: 'center',
+  },
+  decorativeCircle1: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    top: -50,
+    right: -50,
+  },
+  decorativeCircle2: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    bottom: -30,
+    left: -30,
+  },
+  decorativeCircle3: {
+    position: 'absolute',
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    top: 100,
+    left: 20,
+  },
+  bottomSection: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.xl,
+    minHeight: height * 0.5,
+  },
+  quickStats: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceVariant,
+    borderRadius: 16,
+    padding: spacing.lg,
+    marginBottom: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    ...shadows.md,
+  },
+  statCard: {
     alignItems: 'center',
   },
   statNumber: {
-    fontSize: typography.fontSizes.xl,
-    fontWeight: typography.fontWeights.bold,
+    fontSize: 20,
+    fontWeight: '700',
     color: colors.primary,
+    marginBottom: 2,
   },
   statLabel: {
-    fontSize: typography.fontSizes.xs,
-    color: colors.text.light,
+    fontSize: 12,
+    color: colors.text.secondary,
     textAlign: 'center',
-    marginTop: spacing.xs,
   },
-  actions: {
+  statDivider: {
+    width: 1,
+    height: 40,
+    backgroundColor: colors.border,
+  },
+  featuresGrid: {
+    marginBottom: spacing.xl,
+  },
+  featuresTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: colors.text.primary,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
+  },
+  featuresList: {
+    gap: spacing.md,
+  },
+  featureItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+    borderRadius: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.primary,
+    ...shadows.sm,
+  },
+  featureIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surfaceVariant,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.md,
+  },
+  featureContent: {
+    flex: 1,
+  },
+  featureTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text.primary,
+    marginBottom: 2,
+  },
+  featureDesc: {
+    fontSize: 12,
+    color: colors.text.secondary,
+    lineHeight: 16,
+  },
+  actionButtons: {
     gap: spacing.md,
     marginBottom: spacing.lg,
   },
   primaryButton: {
-    backgroundColor: colors.primary,
-    paddingVertical: spacing.md,
-    borderRadius: 8,
+    borderRadius: 12,
+    overflow: 'hidden',
+    ...shadows.md,
+  },
+  buttonGradient: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 18,
+    paddingHorizontal: spacing.lg,
   },
   primaryButtonText: {
-    fontSize: typography.fontSizes.lg,
-    fontWeight: typography.fontWeights.semibold,
-    color: colors.surface,
+    fontSize: 18,
+    fontWeight: '700',
+    color: 'white',
   },
   secondaryButton: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingVertical: spacing.md,
-    borderRadius: 8,
+    paddingVertical: 16,
     alignItems: 'center',
   },
   secondaryButtonText: {
-    fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.medium,
+    fontSize: 14,
     color: colors.text.secondary,
     textAlign: 'center',
+  },
+  loginLink: {
+    color: colors.primary,
+    fontWeight: '600',
+  },
+  bottomDecoration: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: spacing.lg,
+  },
+  decorativeDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.border,
   },
 });

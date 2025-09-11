@@ -1,27 +1,30 @@
 export const colors = {
-  primary: '#1a1a1a',
-  primaryDark: '#424242',
-  secondary: '#757575',
-  background: '#fafafa',
+  primary: '#58a28e',
+  primaryDark: '#4a8b79',
+  primaryLight: '#6bb19f',
+  accent: '#7cc0a9',
+  background: '#f8faf9',
   surface: '#ffffff',
+  surfaceVariant: '#f1f8f5',
   text: {
     primary: '#1a1a1a',
     secondary: '#757575',
     light: '#9e9e9e',
+    onPrimary: '#ffffff',
   },
-  border: '#e0e0e0',
-  success: '#424242',
-  warning: '#757575',
-  error: '#616161',
+  border: '#e8f2ef',
+  success: '#4caf50',
+  warning: '#ff9800',
+  error: '#f44336',
   
-  // Category colors - all neutral
+  // Category colors with darker green theme
   categories: {
-    road: '#424242',
-    lighting: '#616161',
-    sanitation: '#757575',
-    parks: '#9e9e9e',
-    water: '#bdbdbd',
-    other: '#757575',
+    road: '#58a28e',
+    lighting: '#6bb19f',
+    sanitation: '#4a8b79',
+    parks: '#7cc0a9',
+    water: '#85c5b5',
+    other: '#58a28e',
   }
 };
 

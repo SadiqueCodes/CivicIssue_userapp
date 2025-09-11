@@ -6,18 +6,21 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
+  ScrollView,
   TextInput,
   KeyboardAvoidingView,
   Platform,
   Alert,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
-import { colors, typography, spacing } from '../constants/theme';
-import ApiService from '../services/api';
+import { colors, typography, spacing, shadows } from '../constants/theme';
+import ForgotPasswordModal from '../components/ForgotPasswordModal';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'Login'>;
 
@@ -27,19 +30,28 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [forgotPasswordModalVisible, setForgotPasswordModalVisible] = useState(false);
 
   const handleLogin = async () => {
-    if (!email.trim() || !password.trim()) {
-      Alert.alert('Error', 'Please enter both email and password');
+    if (!email || !password) {
+      Alert.alert('Error', 'कृपया सभी फील्ड भरें / Please fill in all fields');
       return;
     }
 
     setLoading(true);
     try {
-      const result = await ApiService.login(email, password);
-      navigation.navigate('MainTabs');
+      // Demo authentication
+      if (email === 'test@NagarMitram.in' && password === 'demo123') {
+        Alert.alert('Success', 'सफलतापूर्वक लॉग इन हुए! / Login Successful!');
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'MainTabs' }],
+        });
+      } else {
+        Alert.alert('Error', 'गलत क्रेडेंशियल / Invalid credentials\nUse: test@NagarMitram.in / demo123');
+      }
     } catch (error) {
-      Alert.alert('Login Failed', 'Invalid email or password. Please try again.');
+      Alert.alert('Error', 'लॉग इन नहीं हो सका / Login failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -47,82 +59,184 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
+      
       <KeyboardAvoidingView 
-        style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardAvoid}
       >
-        <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
+        <ScrollView 
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Logo Section with Gradient Background - Full Top */}
+          <LinearGradient
+            colors={[colors.primary, colors.primaryDark, colors.primary]}
+            style={styles.logoSection}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
           >
-            <Ionicons name="arrow-back" size={24} color={colors.text.primary} />
-          </TouchableOpacity>
-          <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to your account</Text>
-        </View>
-
-        <View style={styles.form}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email</Text>
-            <View style={styles.inputContainer}>
-              <Ionicons name="mail-outline" size={20} color={colors.text.secondary} />
-              <TextInput
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                placeholder="Enter your email"
-                placeholderTextColor={colors.text.light}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.inputContainer}>
-              <Ionicons name="lock-closed-outline" size={20} color={colors.text.secondary} />
-              <TextInput
-                style={styles.input}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Enter your password"
-                placeholderTextColor={colors.text.light}
-                secureTextEntry={!showPassword}
-              />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <Ionicons 
-                  name={showPassword ? "eye-off-outline" : "eye-outline"} 
-                  size={20} 
-                  color={colors.text.secondary} 
-                />
+            {/* Back Button */}
+            <View style={styles.headerContent}>
+              <TouchableOpacity
+                style={styles.headerBackButton}
+                onPress={() => navigation.goBack()}
+              >
+                <Ionicons name="arrow-back" size={24} color="white" />
               </TouchableOpacity>
+              <View style={styles.headerSpacer} />
+            </View>
+            <View style={styles.logoAreaContainer}>
+              <View style={styles.logoCircle}>
+                <Image 
+                  source={require('../../assets/logo-transparent.png')} 
+                  style={styles.logoImage}
+                  resizeMode="contain"
+                />
+              </View>
+              <View style={styles.pulseRing1} />
+              <View style={styles.pulseRing2} />
+            </View>
+            <Text style={styles.appName}>NagarMitram</Text>
+            <Text style={styles.welcomeText}>स्वागत है / Welcome Back</Text>
+            <Text style={styles.tagline}>Jharkhand Civic Platform</Text>
+            
+            {/* Decorative Elements */}
+            <View style={styles.decorativeCircle1} />
+            <View style={styles.decorativeCircle2} />
+            <View style={styles.decorativeCircle3} />
+          </LinearGradient>
+
+          {/* Form Section */}
+          <View style={styles.formSection}>
+            <Text style={styles.formTitle}>अपने खाते में प्रवेश करें</Text>
+            <Text style={styles.formSubtitle}>Sign in to your account</Text>
+
+            {/* Email Input */}
+            <View style={styles.inputContainer}>
+              <Text style={styles.inputLabel}>ईमेल पता / Email Address</Text>
+              <View style={[
+                styles.inputWrapper, 
+                email ? styles.inputWrapperFocused : {}
+              ]}>
+                <View style={styles.inputIconContainer}>
+                  <Ionicons name="mail" size={20} color={colors.primary} />
+                </View>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="आपका ईमेल डालें"
+                  placeholderTextColor={colors.text.light}
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
+            </View>
+
+            {/* Password Input */}
+            <View style={styles.inputContainer}>
+              <Text style={styles.inputLabel}>पासवर्ड / Password</Text>
+              <View style={[
+                styles.inputWrapper, 
+                password ? styles.inputWrapperFocused : {}
+              ]}>
+                <View style={styles.inputIconContainer}>
+                  <Ionicons name="lock-closed" size={20} color={colors.primary} />
+                </View>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="पासवर्ड डालें"
+                  placeholderTextColor={colors.text.light}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCorrect={false}
+                />
+                <TouchableOpacity
+                  style={styles.passwordToggle}
+                  onPress={() => setShowPassword(!showPassword)}
+                >
+                  <Ionicons 
+                    name={showPassword ? 'eye-off' : 'eye'} 
+                    size={20} 
+                    color={colors.text.secondary} 
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Forgot Password */}
+            <TouchableOpacity 
+              style={styles.forgotPassword}
+              onPress={() => setForgotPasswordModalVisible(true)}
+            >
+              <Text style={styles.forgotPasswordText}>पासवर्ड भूल गए? / Forgot Password?</Text>
+            </TouchableOpacity>
+
+            {/* Login Button */}
+            <TouchableOpacity
+              style={styles.loginButton}
+              onPress={handleLogin}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={loading ? ['#cccccc', '#aaaaaa'] : [colors.primary, colors.primaryDark]}
+                style={styles.loginGradient}
+              >
+                <View style={styles.buttonContent}>
+                  {loading ? (
+                    <Ionicons name="refresh" size={20} color="white" style={{ marginRight: 8 }} />
+                  ) : (
+                    <Ionicons name="log-in" size={20} color="white" style={{ marginRight: 8 }} />
+                  )}
+                  <Text style={styles.loginButtonText}>
+                    {loading ? 'लॉग इन हो रहा है...' : 'लॉग इन करें / Sign In'}
+                  </Text>
+                </View>
+              </LinearGradient>
+            </TouchableOpacity>
+
+            {/* Demo Credentials Card */}
+            <View style={styles.demoCard}>
+              <View style={styles.demoHeader}>
+                <Ionicons name="information-circle" size={20} color={colors.primary} />
+                <Text style={styles.demoTitle}>डेमो खाता / Demo Account</Text>
+              </View>
+              <View style={styles.demoCredentials}>
+                <View style={styles.credentialRow}>
+                  <Ionicons name="mail" size={16} color={colors.text.secondary} />
+                  <Text style={styles.credentialText}>test@NagarMitram.in</Text>
+                </View>
+                <View style={styles.credentialRow}>
+                  <Ionicons name="key" size={16} color={colors.text.secondary} />
+                  <Text style={styles.credentialText}>demo123</Text>
+                </View>
+              </View>
             </View>
           </View>
 
-          <TouchableOpacity style={styles.forgotPassword}>
-            <Text style={styles.forgotPasswordText}>Forgot password?</Text>
-          </TouchableOpacity>
+          {/* Sign Up Section */}
+          <View style={styles.signupSection}>
+            <Text style={styles.signupText}>नया उपयोगकर्ता? / New User?</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+              <Text style={styles.signupLink}>खाता बनाएं / Create Account</Text>
+            </TouchableOpacity>
+          </View>
 
-          <TouchableOpacity
-            style={[styles.loginButton, loading && styles.loginButtonDisabled]}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            <Text style={styles.loginButtonText}>
-              {loading ? 'Signing In...' : 'Sign In'}
-            </Text>
-          </TouchableOpacity>
-        </View>
+          {/* Bottom Padding */}
+          <View style={{ height: spacing.xl }} />
+        </ScrollView>
 
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Don't have an account? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-            <Text style={styles.signUpText}>Sign Up</Text>
-          </TouchableOpacity>
-        </View>
+        {/* Custom Forgot Password Modal */}
+        <ForgotPasswordModal
+          visible={forgotPasswordModalVisible}
+          onClose={() => setForgotPasswordModalVisible(false)}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -131,95 +245,282 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surface,
+  },
+  keyboardAvoid: {
+    flex: 1,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
   header: {
-    padding: spacing.lg,
-    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
   },
   backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surfaceVariant,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...shadows.sm,
+  },
+  logoSection: {
+    alignItems: 'center',
+    paddingTop: 50,
+    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    alignSelf: 'stretch',
+    marginBottom: spacing.lg,
+  },
+  headerBackButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.lg,
   },
-  title: {
-    fontSize: typography.fontSizes.xxxl,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.text.primary,
+  headerSpacer: {
+    width: 40,
+  },
+  logoAreaContainer: {
+    position: 'relative',
+    marginBottom: spacing.lg,
+    marginTop: -spacing.sm,
+  },
+  logoCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.3)',
+  },
+  logoImage: {
+    width: 108,
+    height: 108,
+    alignSelf: 'center',
+  },
+  appName: {
+    fontSize: 36,
+    fontWeight: '800',
+    color: 'white',
+    marginBottom: spacing.xs,
+    textShadowColor: 'rgba(0,0,0,0.1)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+  welcomeText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.9)',
     marginBottom: spacing.xs,
   },
-  subtitle: {
-    fontSize: typography.fontSizes.md,
-    color: colors.text.secondary,
+  tagline: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.8)',
+    textAlign: 'center',
   },
-  form: {
+  formSection: {
     flex: 1,
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
   },
-  inputGroup: {
-    marginBottom: spacing.lg,
-  },
-  label: {
-    fontSize: typography.fontSizes.sm,
-    fontWeight: typography.fontWeights.medium,
+  formTitle: {
+    fontSize: 24,
+    fontWeight: '700',
     color: colors.text.primary,
     marginBottom: spacing.xs,
+    textAlign: 'center',
+  },
+  formSubtitle: {
+    fontSize: 14,
+    color: colors.text.secondary,
+    marginBottom: spacing.xl,
+    textAlign: 'center',
   },
   inputContainer: {
+    marginBottom: spacing.lg,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text.primary,
+    marginBottom: spacing.sm,
+  },
+  inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 8,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderWidth: 1,
+    backgroundColor: colors.surfaceVariant,
+    borderRadius: 12,
+    borderWidth: 2,
     borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    height: 56,
+    ...shadows.sm,
   },
-  input: {
+  inputWrapperFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+  },
+  inputIconContainer: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(88, 162, 142, 0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.sm,
+  },
+  textInput: {
     flex: 1,
-    fontSize: typography.fontSizes.md,
+    fontSize: 16,
     color: colors.text.primary,
-    marginLeft: spacing.sm,
+    height: '100%',
+  },
+  passwordToggle: {
+    padding: spacing.xs,
   },
   forgotPassword: {
     alignSelf: 'flex-end',
     marginBottom: spacing.xl,
+    paddingVertical: spacing.xs,
   },
   forgotPasswordText: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: 14,
     color: colors.primary,
-    fontWeight: typography.fontWeights.medium,
+    fontWeight: '600',
   },
   loginButton: {
-    backgroundColor: colors.primary,
-    paddingVertical: spacing.md,
-    borderRadius: 8,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginBottom: spacing.xl,
+    ...shadows.lg,
+  },
+  loginGradient: {
+    paddingVertical: 18,
     alignItems: 'center',
   },
-  loginButtonDisabled: {
-    opacity: 0.6,
+  buttonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   loginButtonText: {
-    fontSize: typography.fontSizes.lg,
-    fontWeight: typography.fontWeights.semibold,
-    color: colors.surface,
+    fontSize: 18,
+    fontWeight: '700',
+    color: 'white',
   },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+  demoCard: {
+    backgroundColor: colors.surfaceVariant,
     padding: spacing.lg,
+    borderRadius: 12,
+    marginBottom: spacing.lg,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.primary,
+    ...shadows.sm,
   },
-  footerText: {
-    fontSize: typography.fontSizes.md,
+  demoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  demoTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text.primary,
+    marginLeft: spacing.sm,
+  },
+  demoCredentials: {
+    gap: spacing.sm,
+  },
+  credentialRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  credentialText: {
+    fontSize: 14,
     color: colors.text.secondary,
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    fontWeight: '500',
   },
-  signUpText: {
-    fontSize: typography.fontSizes.md,
+  signupSection: {
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+  },
+  signupText: {
+    fontSize: 14,
+    color: colors.text.secondary,
+    textAlign: 'center',
+    marginBottom: spacing.xs,
+  },
+  signupLink: {
+    fontSize: 16,
     color: colors.primary,
-    fontWeight: typography.fontWeights.semibold,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  decorativeCircle1: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    top: -30,
+    right: -30,
+  },
+  decorativeCircle2: {
+    position: 'absolute',
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    bottom: -20,
+    left: -20,
+  },
+  decorativeCircle3: {
+    position: 'absolute',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    top: 80,
+    left: 15,
+  },
+  pulseRing1: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.2)',
+    top: -10,
+    left: -10,
+  },
+  pulseRing2: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    top: -20,
+    left: -20,
   },
 });

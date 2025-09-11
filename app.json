@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "CivicIssue_userapp",
-    "slug": "CivicIssue_userapp",
+    "name": "NagarMitram",
+    "slug": "NagarMitram",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#b0d1c7"
     },
     "ios": {
       "supportsTablet": true
