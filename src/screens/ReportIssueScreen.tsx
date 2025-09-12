@@ -482,14 +482,14 @@ export default function ReportIssueScreen() {
             style={styles.submitGradient}
           >
             <View style={styles.submitContent}>
-              {loading ? (
-                <Ionicons name="refresh" size={20} color="white" style={{ marginRight: 8 }} />
-              ) : (
-                <Ionicons name="send" size={20} color="white" style={{ marginRight: 8 }} />
-              )}
               <Text style={styles.submitButtonText}>
                 {loading ? 'भेज रहे हैं...' : 'रिपोर्ट भेजें / Submit Report'}
               </Text>
+              {loading ? (
+                <Ionicons name="refresh" size={20} color="white" style={{ marginLeft: 8 }} />
+              ) : (
+                <Ionicons name="send" size={20} color="white" style={{ marginLeft: 8 }} />
+              )}
             </View>
           </LinearGradient>
         </TouchableOpacity>
@@ -919,8 +919,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   submitButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     color: 'white',
   },
 });

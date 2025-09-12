@@ -9,6 +9,7 @@ import {
   ScrollView,
   FlatList,
   Dimensions,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -192,12 +193,21 @@ export default function HomeScreen() {
       
       {/* Header */}
       <LinearGradient
-        colors={[colors.primary, colors.primaryLight]}
+        colors={[colors.primary, colors.primaryDark]}
         style={styles.header}
       >
         <View style={styles.headerContent}>
           <View style={styles.greetingSection}>
-            <Text style={styles.greeting}>नमस्ते!🙏</Text>
+            <View style={styles.greetingRow}>
+              <View style={styles.logoMini}>
+                <Image 
+                  source={require('../../assets/logo-transparent.png')} 
+                  style={styles.logoMiniImage}
+                  resizeMode="contain"
+                />
+              </View>
+              <Text style={styles.greeting}>नमस्ते!</Text>
+            </View>
             <Text style={styles.userName}>{userName}</Text>
           </View>
           
@@ -284,8 +294,8 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingTop: 50,
+    paddingBottom: spacing.lg,
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
   },
   headerContent: {
     flexDirection: 'row',
@@ -295,17 +305,35 @@ const styles = StyleSheet.create({
   greetingSection: {
     flex: 1,
   },
+  greetingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 0,
+  },
+  logoMini: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  logoMiniImage: {
+    width: 34,
+    height: 34,
+    marginLeft: -1,
+  },
   greeting: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: '700',
     color: 'white',
-    marginBottom: 4,
+    marginBottom: 1,
   },
   userName: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.9)',
-    marginBottom: 4,
+    fontSize: 14,
+    fontWeight: '500',
+    color: 'rgba(255,255,255,0.8)',
   },
   location: {
     fontSize: 14,

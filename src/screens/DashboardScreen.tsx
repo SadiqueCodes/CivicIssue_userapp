@@ -224,7 +224,7 @@ export default function DashboardScreen() {
       >
         <View style={styles.headerContent}>
           <View style={styles.headerLeft}>
-            <Text style={styles.greeting}>डैशबोर्ड 📊</Text>
+            <Text style={styles.greeting}>डैशबोर्ड</Text>
             <Text style={styles.headerSubtitle}>Personal Analytics Dashboard</Text>
           </View>
           
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingTop: 50,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.lg,
     paddingHorizontal: spacing.lg,
   },
   headerContent: {
@@ -448,10 +448,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   greeting: {
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 20,
+    fontWeight: '700',
     color: 'white',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   headerSubtitle: {
     fontSize: 14,

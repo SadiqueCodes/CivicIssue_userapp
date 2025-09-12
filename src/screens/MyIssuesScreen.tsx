@@ -268,15 +268,17 @@ export default function MyIssuesScreen() {
       </View>
 
       {/* Filter Tabs */}
-      <FlatList
-        data={filterOptions}
-        renderItem={renderFilterTab}
-        keyExtractor={(item) => item.id}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterTabs}
-        style={styles.filterTabsContainer}
-      />
+      <View style={styles.filterSection}>
+        <FlatList
+          data={filterOptions}
+          renderItem={renderFilterTab}
+          keyExtractor={(item) => item.id}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterTabs}
+          style={styles.filterTabsContainer}
+        />
+      </View>
 
       {/* Issues List */}
       <View style={styles.listContainer}>
@@ -363,8 +365,8 @@ const styles = StyleSheet.create({
   },
   searchContainer: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
+    paddingVertical: spacing.sm,
+    backgroundColor: 'transparent',
   },
   searchWrapper: {
     flexDirection: 'row',
@@ -381,57 +383,61 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
   },
   filterTabsContainer: {
-    backgroundColor: colors.surface,
+    backgroundColor: 'transparent',
   },
   filterTabs: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
+    paddingBottom: spacing.sm,
+    gap: spacing.lg,
   },
   filterTab: {
     backgroundColor: colors.surfaceVariant,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: 20,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xs,
+    borderRadius: 6,
     alignItems: 'center',
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.border,
-    minWidth: 80,
+    width: 50,
+    height: 50,
+    justifyContent: 'center',
   },
   filterTabActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
   filterTabTitle: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '600',
     color: colors.text.primary,
-    marginBottom: 2,
+    textAlign: 'center',
+    marginBottom: 1,
   },
   filterTabTitleActive: {
     color: 'white',
   },
   filterTabSubtitle: {
-    fontSize: 10,
+    fontSize: 8,
     color: colors.text.secondary,
-    marginBottom: spacing.xs,
+    textAlign: 'center',
+    marginBottom: 2,
   },
   filterTabSubtitleActive: {
     color: 'rgba(255,255,255,0.8)',
   },
   filterTabBadge: {
     backgroundColor: colors.surface,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 10,
-    minWidth: 20,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 8,
+    minWidth: 16,
     alignItems: 'center',
   },
   filterTabBadgeActive: {
     backgroundColor: 'rgba(255,255,255,0.2)',
   },
   filterTabCount: {
-    fontSize: 10,
+    fontSize: 8,
     fontWeight: '700',
     color: colors.text.primary,
   },
@@ -444,7 +450,8 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
     gap: spacing.md,
   },
   issueCard: {

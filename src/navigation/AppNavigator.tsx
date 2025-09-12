@@ -98,20 +98,14 @@ export default function AppNavigator() {
           name="ReportIssue" 
           component={ReportIssueScreen}
           options={{
-            headerShown: true,
-            title: 'Report Issue',
-            headerStyle: { backgroundColor: colors.surface },
-            headerTitleStyle: { color: colors.text.primary },
+            headerShown: false,
           }}
         />
         <Stack.Screen 
           name="IssueDetails" 
           component={IssueDetailsScreen}
           options={{
-            headerShown: true,
-            title: 'Issue Details',
-            headerStyle: { backgroundColor: colors.surface },
-            headerTitleStyle: { color: colors.text.primary },
+            headerShown: false,
           }}
         />
         <Stack.Screen 
@@ -124,15 +118,15 @@ export default function AppNavigator() {
         <Stack.Screen 
           name="SearchIssues" 
           component={SearchIssuesScreen}
+          options={{
+            headerShown: false,
+          }}
         />
         <Stack.Screen 
           name="MapView" 
           component={MapViewScreen}
           options={{
-            headerShown: true,
-            title: 'Nearby Issues',
-            headerStyle: { backgroundColor: colors.surface },
-            headerTitleStyle: { color: colors.text.primary },
+            headerShown: false,
           }}
         />
       </Stack.Navigator>
