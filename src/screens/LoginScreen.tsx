@@ -17,12 +17,13 @@ import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
 import { colors, typography, spacing } from '../constants/theme';
-import ApiService from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'Login'>;
 
 export default function LoginScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -36,10 +37,10 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      const result = await ApiService.login(email, password);
+      await signIn(email, password);
       navigation.navigate('MainTabs');
-    } catch (error) {
-      Alert.alert('Login Failed', 'Invalid email or password. Please try again.');
+    } catch (error: any) {
+      Alert.alert('Login Failed', error.message || 'Invalid email or password. Please try again.');
     } finally {
       setLoading(false);
     }

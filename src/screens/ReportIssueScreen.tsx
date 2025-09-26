@@ -18,20 +18,23 @@ import * as Location from 'expo-location';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 
-import { RootStackParamList, Location as LocationType } from '../types';
+import { RootStackParamList } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
 import { categories } from '../constants/categories';
-import ApiService from '../services/api';
+import { issueService } from '../services/issueService';
+import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../config/supabase';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'ReportIssue'>;
 
 export default function ReportIssueScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { user } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [priority, setPriority] = useState<'high' | 'medium' | 'low'>('medium');
-  const [location, setLocation] = useState<LocationType | null>(null);
+  const [priority, setPriority] = useState<'low' | 'medium' | 'high' | 'critical'>('medium');
+  const [location, setLocation] = useState<any>(null);
   const [images, setImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
@@ -57,8 +60,8 @@ export default function ReportIssueScreen() {
       });
 
       setLocation({
-        latitude: currentLocation.coords.latitude,
-        longitude: currentLocation.coords.longitude,
+        lat: currentLocation.coords.latitude,
+        lng: currentLocation.coords.longitude,
         address: address.street && address.city 
           ? `${address.street}, ${address.city}` 
           : 'Unknown location',
@@ -144,16 +147,40 @@ export default function ReportIssueScreen() {
       return;
     }
 
+    if (!user) {
+      Alert.alert('Authentication Required', 'Please login to report an issue.');
+      navigation.navigate('Login');
+      return;
+    }
+
     setLoading(true);
     
     try {
-      // Upload images first if any
+      // Upload images to Supabase Storage if any
       let uploadedImages: string[] = [];
       if (images.length > 0) {
         for (const imageUri of images) {
           try {
-            const uploadResult = await ApiService.uploadImage(imageUri);
-            uploadedImages.push(uploadResult.url);
+            // Convert image URI to blob
+            const response = await fetch(imageUri);
+            const blob = await response.blob();
+            const fileExt = imageUri.split('.').pop();
+            const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+            const filePath = `issue-images/${fileName}`;
+
+            const { data, error } = await supabase.storage
+              .from('issues')
+              .upload(filePath, blob, {
+                contentType: `image/${fileExt}`,
+                upsert: false
+              });
+
+            if (!error && data) {
+              const { data: { publicUrl } } = supabase.storage
+                .from('issues')
+                .getPublicUrl(filePath);
+              uploadedImages.push(publicUrl);
+            }
           } catch (error) {
             console.warn('Image upload failed:', error);
           }
@@ -161,17 +188,21 @@ export default function ReportIssueScreen() {
       }
 
       // Create the issue
-      await ApiService.createIssue({
+      await issueService.createIssue({
         title: title.trim(),
         description: description.trim(),
         category: selectedCategory,
-        priority,
+        status: 'pending',
+        priority: priority as any,
         location: {
-          latitude: location.latitude,
-          longitude: location.longitude,
+          lat: location.lat,
+          lng: location.lng,
           address: location.address || '',
         },
         images: uploadedImages,
+        user_id: user.uid,
+        user_name: user.displayName || 'Anonymous',
+        user_email: user.email || '',
       });
 
       Alert.alert(
@@ -180,6 +211,7 @@ export default function ReportIssueScreen() {
         [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
     } catch (error) {
+      console.error('Submit error:', error);
       Alert.alert('Error', 'Could not submit issue. Please try again.');
     } finally {
       setLoading(false);
@@ -285,9 +317,10 @@ export default function ReportIssueScreen() {
           <Text style={styles.sectionSubtitle}>How urgent is this issue?</Text>
           <View style={styles.priorityContainer}>
             {[
-              { value: 'high', label: 'High Priority', desc: 'Immediate attention required' },
-              { value: 'medium', label: 'Medium Priority', desc: 'Should be addressed soon' },
-              { value: 'low', label: 'Low Priority', desc: 'Can be addressed when convenient' }
+              { value: 'critical', label: 'Critical', desc: 'Emergency - Immediate attention required' },
+              { value: 'high', label: 'High Priority', desc: 'Urgent - Should be addressed quickly' },
+              { value: 'medium', label: 'Medium Priority', desc: 'Normal - Address in regular schedule' },
+              { value: 'low', label: 'Low Priority', desc: 'Minor - Can be addressed when convenient' }
             ].map((p) => (
               <TouchableOpacity
                 key={p.value}
@@ -295,7 +328,7 @@ export default function ReportIssueScreen() {
                   styles.priorityOption,
                   priority === p.value && styles.priorityOptionSelected,
                 ]}
-                onPress={() => setPriority(p.value as 'high' | 'medium' | 'low')}
+                onPress={() => setPriority(p.value as 'low' | 'medium' | 'high' | 'critical')}
               >
                 <Text style={[
                   styles.priorityLabel,
