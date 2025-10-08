@@ -10,105 +10,161 @@ import {
   FlatList,
   Dimensions,
   Image,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import * as Location from 'expo-location';
 
 import { RootStackParamList, Issue } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
 import { categories } from '../constants/categories';
-import ApiService from '../services/api';
+import { issueService } from '../services/issueService';
+import { useAuth } from '../contexts/AuthContext';
+import { notificationService } from '../services/notificationService';
 
 type NavigationProp = StackNavigationProp<RootStackParamList>;
 
 const { width } = Dimensions.get('window');
 
-// Jharkhand demo data
-const recentIssues: Issue[] = [
-  {
-    id: '1',
-    title: 'Pothole on Kanke Road',
-    description: 'Large pothole near medical college causing traffic issues',
-    category: 'road',
-    priority: 'high',
-    status: 'new',
-    location: {
-      latitude: 23.3441,
-      longitude: 85.3096,
-      address: 'Kanke Road, Ranchi',
-    },
-    reportedBy: 'user123',
-    reportedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-  },
-  {
-    id: '2',
-    title: 'Street Light Issue',
-    description: 'Street light not working in Upper Bazaar area',
-    category: 'lighting',
-    priority: 'medium',
-    status: 'in-progress',
-    location: {
-      latitude: 23.3459,
-      longitude: 85.3094,
-      address: 'Upper Bazaar, Ranchi',
-    },
-    reportedBy: 'user456',
-    reportedAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
-  },
-];
-
 const quickActions = [
-  { 
-    id: 1, 
-    title: 'Report Issue', 
-    icon: 'add-circle', 
+  {
+    id: 1,
+    title: 'Report Issue',
+    icon: 'add-circle',
     color: colors.primary,
     screen: 'ReportIssue',
     description: 'समस्या रिपोर्ट करें'
   },
-  { 
-    id: 2, 
-    title: 'My Reports', 
-    icon: 'list', 
+  {
+    id: 2,
+    title: 'My Reports',
+    icon: 'list',
     color: colors.accent,
     screen: 'MyIssues',
     description: 'मेरी शिकायतें'
   },
-  { 
-    id: 3, 
-    title: 'Near Me', 
-    icon: 'location', 
+  {
+    id: 3,
+    title: 'Near Me',
+    icon: 'location',
     color: colors.primaryLight,
-    screen: 'Map',
+    screen: 'MapView',
     description: 'आस-पास की समस्याएं'
   },
-  { 
-    id: 4, 
-    title: 'Emergency', 
-    icon: 'warning', 
-    color: colors.error,
-    screen: 'Emergency',
-    description: 'आपातकाल'
+  {
+    id: 4,
+    title: 'Search',
+    icon: 'search',
+    color: colors.accent,
+    screen: 'SearchIssues',
+    description: 'समस्याएं खोजें'
   },
 ];
 
 export default function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const [userName, setUserName] = useState('Rajesh Kumar');
-  const [issues, setIssues] = useState<Issue[]>(recentIssues);
+  const { user } = useAuth();
+  const [userName, setUserName] = useState('');
+  const [userInitials, setUserInitials] = useState('');
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [userLocation, setUserLocation] = useState<any>(null);
+  const [notificationCount, setNotificationCount] = useState(0);
+  const [stats, setStats] = useState({
+    myReports: 0,
+    resolved: 0,
+    inProgress: 0,
+  });
 
   useEffect(() => {
-    loadRecentIssues();
-  }, []);
+    requestLocationPermission();
+    loadData();
+    loadNotificationCount();
 
-  const loadRecentIssues = async () => {
+    // Subscribe to real-time notifications
+    if (user?.uid) {
+      const subscription = notificationService.subscribeToNotifications(
+        user.uid,
+        () => {
+          loadNotificationCount();
+        }
+      );
+
+      return () => {
+        subscription.unsubscribe();
+      };
+    }
+  }, [user]);
+
+  const loadNotificationCount = async () => {
+    if (!user?.uid) return;
+    const count = await notificationService.getUnreadCount(user.uid);
+    setNotificationCount(count);
+  };
+
+  const requestLocationPermission = async () => {
     try {
-      // Replace with actual API call
-      setIssues(recentIssues);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status === 'granted') {
+        const location = await Location.getCurrentPositionAsync({});
+        setUserLocation({
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude,
+        });
+      }
     } catch (error) {
-      console.error('Error loading issues:', error);
+      console.log('Location permission error:', error);
+    }
+  };
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      if (user) {
+        // Load user's issues for stats
+        const userIssues = await issueService.getIssues({ userId: user.uid });
+
+        // Load recent issues in the area
+        const allIssues = await issueService.getIssues({});
+
+        // Calculate stats
+        setStats({
+          myReports: userIssues.length,
+          resolved: userIssues.filter((i: any) => i.status === 'resolved').length,
+          inProgress: userIssues.filter((i: any) => i.status === 'in_progress').length,
+        });
+
+        // Show recent issues (limit to 5)
+        setIssues(allIssues.slice(0, 5));
+
+        // Set user name and initials if available
+        let name = '';
+        if (user.displayName) {
+          name = user.displayName;
+        } else if (user.email) {
+          name = user.email.split('@')[0];
+        }
+        setUserName(name);
+
+        // Generate initials
+        const nameParts = name.trim().split(' ');
+        let initials = '';
+        if (nameParts.length >= 2) {
+          initials = nameParts[0].charAt(0) + nameParts[1].charAt(0);
+        } else if (nameParts.length === 1 && nameParts[0]) {
+          initials = nameParts[0].substring(0, 2);
+        } else {
+          initials = 'U';
+        }
+        setUserInitials(initials.toUpperCase());
+      }
+    } catch (error) {
+      console.error('Error loading data:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -143,8 +199,8 @@ export default function HomeScreen() {
 
     const getStatusIcon = (status: string) => {
       switch (status) {
-        case 'new': return 'time-outline';
-        case 'in-progress': return 'construct-outline';
+        case 'pending': return 'time-outline';
+        case 'in_progress': return 'construct-outline';
         case 'resolved': return 'checkmark-circle-outline';
         default: return 'help-circle-outline';
       }
@@ -177,10 +233,14 @@ export default function HomeScreen() {
         <View style={styles.issueFooter}>
           <View style={styles.locationContainer}>
             <Ionicons name="location-outline" size={14} color={colors.text.secondary} />
-            <Text style={styles.locationText} numberOfLines={1}>{item.location.address}</Text>
+            <Text style={styles.locationText} numberOfLines={1}>
+              {item.location?.address || 'Location not available'}
+            </Text>
           </View>
           <Text style={styles.timeText}>
-            {Math.floor((Date.now() - item.reportedAt.getTime()) / (1000 * 60 * 60))}h ago
+            {item.created_at ?
+              Math.floor((Date.now() - new Date(item.created_at).getTime()) / (1000 * 60 * 60)) + 'h ago'
+              : 'Recently'}
           </Text>
         </View>
       </TouchableOpacity>
@@ -200,8 +260,8 @@ export default function HomeScreen() {
           <View style={styles.greetingSection}>
             <View style={styles.greetingRow}>
               <View style={styles.logoMini}>
-                <Image 
-                  source={require('../../assets/logo-transparent.png')} 
+                <Image
+                  source={require('../../assets/logo-transparent.png')}
                   style={styles.logoMiniImage}
                   resizeMode="contain"
                 />
@@ -210,15 +270,31 @@ export default function HomeScreen() {
             </View>
             <Text style={styles.userName}>{userName}</Text>
           </View>
-          
-          <TouchableOpacity 
-            style={styles.profileButton}
-            onPress={() => navigation.navigate('Profile')}
-          >
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>RK</Text>
-            </View>
-          </TouchableOpacity>
+
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              style={styles.notificationButton}
+              onPress={() => navigation.navigate('Notifications')}
+            >
+              <Ionicons name="notifications-outline" size={24} color="white" />
+              {notificationCount > 0 && (
+                <View style={styles.notificationBadge}>
+                  <Text style={styles.notificationText}>
+                    {notificationCount > 99 ? '99+' : notificationCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.profileButton}
+              onPress={() => navigation.navigate('Profile')}
+            >
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{userInitials || 'U'}</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
         </View>
       </LinearGradient>
 
@@ -226,15 +302,15 @@ export default function HomeScreen() {
         {/* Quick Stats */}
         <View style={styles.statsContainer}>
           <View style={styles.statCard}>
-            <Text style={styles.statNumber}>12</Text>
+            <Text style={styles.statNumber}>{stats.myReports}</Text>
             <Text style={styles.statLabel}>मेरी रिपोर्ट्स</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statNumber}>8</Text>
+            <Text style={styles.statNumber}>{stats.resolved}</Text>
             <Text style={styles.statLabel}>हल हुई</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statNumber}>4</Text>
+            <Text style={styles.statNumber}>{stats.inProgress}</Text>
             <Text style={styles.statLabel}>प्रगति में</Text>
           </View>
         </View>
@@ -271,9 +347,9 @@ export default function HomeScreen() {
             contentContainerStyle={styles.issuesContainer}
           />
           
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.viewAllButton}
-            onPress={() => navigation.navigate('MyIssues')}
+            onPress={() => navigation.navigate('SearchIssues')}
           >
             <Text style={styles.viewAllText}>सभी देखें / View All</Text>
             <Ionicons name="arrow-forward" size={16} color={colors.primary} />
@@ -338,6 +414,20 @@ const styles = StyleSheet.create({
   location: {
     fontSize: 14,
     color: 'rgba(255,255,255,0.7)',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  notificationButton: {
+    position: 'relative',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   profileButton: {
     position: 'relative',

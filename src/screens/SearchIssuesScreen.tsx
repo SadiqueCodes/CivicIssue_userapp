@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,91 +8,100 @@ import {
   StatusBar,
   TextInput,
   FlatList,
+  RefreshControl,
+  Modal,
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList, Issue } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
-import { categories } from '../constants/categories';
+import { issueService } from '../services/issueService';
+import { useAuth } from '../contexts/AuthContext';
 
 type NavigationProp = StackNavigationProp<RootStackParamList>;
 
-const allIssues: Issue[] = [
-  {
-    id: '1',
-    title: 'Pothole on Main Street',
-    description: 'Large pothole causing traffic issues',
-    category: 'road',
-    priority: 'high',
-    status: 'new',
-    location: { latitude: 40.7128, longitude: -74.0060, address: 'Main St & 5th Ave' },
-    reportedBy: 'user123',
-    reportedAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
-  },
-  {
-    id: '2',
-    title: 'Broken Street Light',
-    description: 'Street light not working for 3 days',
-    category: 'lighting',
-    priority: 'medium',
-    status: 'in-progress',
-    location: { latitude: 40.7260, longitude: -73.9960, address: 'Park Avenue' },
-    reportedBy: 'user456',
-    reportedAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
-  },
-  {
-    id: '3',
-    title: 'Overflowing Trash Bin',
-    description: 'Public trash bin overflowing for several days',
-    category: 'sanitation',
-    priority: 'low',
-    status: 'resolved',
-    location: { latitude: 40.7080, longitude: -74.0180, address: 'City Center Plaza' },
-    reportedBy: 'user789',
-    reportedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '4',
-    title: 'Damaged Park Bench',
-    description: 'Park bench broken and unsafe',
-    category: 'parks',
-    priority: 'medium',
-    status: 'new',
-    location: { latitude: 40.7200, longitude: -74.0100, address: 'Central Park' },
-    reportedBy: 'user101',
-    reportedAt: new Date(Date.now() - 12 * 60 * 60 * 1000),
-  },
-];
-
 export default function SearchIssuesScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [selectedPriority, setSelectedPriority] = useState<string>('all');
+  const [allIssues, setAllIssues] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
 
-  const filteredIssues = allIssues.filter(issue => {
-    const matchesSearch = issue.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         issue.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         issue.location.address.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'all' || issue.category === selectedCategory;
-    const matchesStatus = selectedStatus === 'all' || issue.status === selectedStatus;
-    
-    return matchesSearch && matchesCategory && matchesStatus;
-  });
+  useEffect(() => {
+    loadIssues();
+  }, []);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'new': return '#616161';
-      case 'in-progress': return '#757575';
-      case 'resolved': return '#424242';
-      default: return colors.text.light;
+  const loadIssues = async () => {
+    try {
+      setLoading(true);
+      const issues = await issueService.getIssues({});
+      setAllIssues(issues);
+    } catch (error) {
+      console.error('Error loading issues:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getTimeAgo = (date: Date) => {
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadIssues();
+    setRefreshing(false);
+  };
+
+  const hasActiveFilters = selectedCategory !== 'all' || selectedStatus !== 'all' || selectedPriority !== 'all';
+
+  const filteredIssues = allIssues.filter(issue => {
+    const matchesSearch = issue.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         issue.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         issue.location?.address?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = selectedCategory === 'all' || issue.category === selectedCategory;
+    const matchesStatus = selectedStatus === 'all' || issue.status === selectedStatus;
+    const matchesPriority = selectedPriority === 'all' || issue.priority === selectedPriority;
+
+    return matchesSearch && matchesCategory && matchesStatus && matchesPriority;
+  });
+
+  const clearFilters = () => {
+    setSelectedCategory('all');
+    setSelectedStatus('all');
+    setSelectedPriority('all');
+  };
+
+  const applyFilters = () => {
+    setFilterModalVisible(false);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'pending': return colors.warning;
+      case 'in_progress': return colors.primary;
+      case 'resolved': return colors.success;
+      default: return colors.text.secondary;
+    }
+  };
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'critical': return colors.error;
+      case 'high': return '#EA580C';
+      case 'medium': return colors.warning;
+      case 'low': return colors.success;
+      default: return colors.text.secondary;
+    }
+  };
+
+  const getTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
     const hours = Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60));
     if (hours < 1) return 'Just now';
     if (hours < 24) return `${hours}h ago`;
@@ -100,33 +109,42 @@ export default function SearchIssuesScreen() {
     return `${days}d ago`;
   };
 
-  const renderIssue = ({ item }: { item: Issue }) => {
-    const category = categories.find(cat => cat.id === item.category);
-    
+  const renderIssue = ({ item }: { item: any }) => {
     return (
       <TouchableOpacity
         style={styles.issueCard}
         onPress={() => navigation.navigate('IssueDetails', { issueId: item.id })}
+        activeOpacity={0.7}
       >
         <View style={styles.issueHeader}>
-          <View style={styles.categoryContainer}>
-            <Text style={styles.categoryEmoji}>{category?.icon}</Text>
-            <Text style={styles.categoryName}>{category?.name}</Text>
+          <View style={styles.categoryBadge}>
+            <Text style={styles.categoryText}>{item.category}</Text>
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
-            <Text style={styles.statusText}>{item.status}</Text>
+          <View style={[styles.priorityBadge, { backgroundColor: getPriorityColor(item.priority) }]}>
+            <Text style={styles.priorityText}>{item.priority?.toUpperCase()}</Text>
           </View>
         </View>
-        
+
         <Text style={styles.issueTitle}>{item.title}</Text>
         <Text style={styles.issueDescription} numberOfLines={2}>
           {item.description}
         </Text>
-        
+
         <View style={styles.issueFooter}>
-          <Text style={styles.locationText}>📍 {item.location.address}</Text>
-          <Text style={styles.timeText}>{getTimeAgo(item.reportedAt)}</Text>
+          <View style={styles.locationContainer}>
+            <Ionicons name="location-outline" size={14} color={colors.text.secondary} />
+            <Text style={styles.locationText} numberOfLines={1}>
+              {item.location?.address || 'Location not available'}
+            </Text>
+          </View>
+          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
+            <Text style={[styles.statusText, { color: getStatusColor(item.status) }]}>
+              {item.status?.replace('_', ' ')}
+            </Text>
+          </View>
         </View>
+
+        <Text style={styles.timeText}>{getTimeAgo(item.created_at)}</Text>
       </TouchableOpacity>
     );
   };
@@ -134,117 +152,197 @@ export default function SearchIssuesScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.text.primary} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Search Issues</Text>
-        <View style={styles.placeholder} />
-      </View>
 
-      {/* Search Bar */}
+      {/* Header */}
+      <LinearGradient
+        colors={[colors.primary, colors.primaryDark]}
+        style={styles.header}
+      >
+        <View style={styles.headerContent}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color="white" />
+          </TouchableOpacity>
+          <View style={styles.headerTextContainer}>
+            <Text style={styles.title}>सभी समस्याएं</Text>
+            <Text style={styles.subtitle}>All Issues</Text>
+          </View>
+          <View style={styles.placeholder} />
+        </View>
+      </LinearGradient>
+
+      {/* Search Bar and Filter Button */}
       <View style={styles.searchContainer}>
         <View style={styles.searchBar}>
           <Ionicons name="search" size={20} color={colors.text.secondary} />
           <TextInput
             style={styles.searchInput}
+            placeholder="खोजें / Search issues..."
+            placeholderTextColor={colors.text.light}
             value={searchTerm}
             onChangeText={setSearchTerm}
-            placeholder="Search issues, locations, descriptions..."
-            placeholderTextColor={colors.text.light}
           />
           {searchTerm.length > 0 && (
             <TouchableOpacity onPress={() => setSearchTerm('')}>
-              <Ionicons name="close-circle" size={20} color={colors.text.light} />
+              <Ionicons name="close-circle" size={20} color={colors.text.secondary} />
             </TouchableOpacity>
           )}
         </View>
+        <TouchableOpacity
+          style={[styles.filterButton, hasActiveFilters && styles.filterButtonActive]}
+          onPress={() => setFilterModalVisible(true)}
+        >
+          <Ionicons name="options-outline" size={20} color={hasActiveFilters ? 'white' : colors.primary} />
+          {hasActiveFilters && (
+            <View style={styles.filterBadge}>
+              <Text style={styles.filterBadgeText}>
+                {[selectedCategory !== 'all', selectedStatus !== 'all', selectedPriority !== 'all'].filter(Boolean).length}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
       </View>
 
-      {/* Filters */}
-      <View style={styles.filtersContainer}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.filterRow}>
-            <TouchableOpacity
-              style={[
-                styles.filterChip,
-                selectedCategory === 'all' && styles.filterChipSelected
-              ]}
-              onPress={() => setSelectedCategory('all')}
-            >
-              <Text style={[
-                styles.filterText,
-                selectedCategory === 'all' && styles.filterTextSelected
-              ]}>
-                All Categories
-              </Text>
-            </TouchableOpacity>
-            
-            {categories.slice(0, 4).map((category) => (
-              <TouchableOpacity
-                key={category.id}
-                style={[
-                  styles.filterChip,
-                  selectedCategory === category.id && styles.filterChipSelected
-                ]}
-                onPress={() => setSelectedCategory(category.id)}
-              >
-                <Text style={styles.filterEmoji}>{category.icon}</Text>
-                <Text style={[
-                  styles.filterText,
-                  selectedCategory === category.id && styles.filterTextSelected
-                ]}>
-                  {category.name}
-                </Text>
+      {/* Filter Modal */}
+      <Modal
+        visible={filterModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setFilterModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>फ़िल्टर / Filters</Text>
+              <TouchableOpacity onPress={() => setFilterModalVisible(false)}>
+                <Ionicons name="close" size={24} color={colors.text.primary} />
               </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
-        
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.filterRow}>
-            {['all', 'new', 'in-progress', 'resolved'].map((status) => (
+            </View>
+
+            <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
+              <Text style={styles.filterLabel}>श्रेणी / Category</Text>
+              <View style={styles.filterRow}>
+                {['all', 'Road', 'Water', 'Electricity', 'Sanitation', 'Traffic'].map((cat) => (
+                  <TouchableOpacity
+                    key={cat}
+                    style={[
+                      styles.filterChip,
+                      selectedCategory === cat && styles.filterChipActive
+                    ]}
+                    onPress={() => setSelectedCategory(cat)}
+                  >
+                    <Text style={[
+                      styles.filterChipText,
+                      selectedCategory === cat && styles.filterChipTextActive
+                    ]}>
+                      {cat === 'all' ? 'All' : cat}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.filterLabel}>स्थिति / Status</Text>
+              <View style={styles.filterRow}>
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'pending', label: 'Pending' },
+                  { id: 'in_progress', label: 'In Progress' },
+                  { id: 'resolved', label: 'Resolved' }
+                ].map((status) => (
+                  <TouchableOpacity
+                    key={status.id}
+                    style={[
+                      styles.filterChip,
+                      selectedStatus === status.id && styles.filterChipActive
+                    ]}
+                    onPress={() => setSelectedStatus(status.id)}
+                  >
+                    <Text style={[
+                      styles.filterChipText,
+                      selectedStatus === status.id && styles.filterChipTextActive
+                    ]}>
+                      {status.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.filterLabel}>प्राथमिकता / Priority</Text>
+              <View style={styles.filterRow}>
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'critical', label: 'Critical' },
+                  { id: 'high', label: 'High' },
+                  { id: 'medium', label: 'Medium' },
+                  { id: 'low', label: 'Low' }
+                ].map((priority) => (
+                  <TouchableOpacity
+                    key={priority.id}
+                    style={[
+                      styles.filterChip,
+                      selectedPriority === priority.id && styles.filterChipActive
+                    ]}
+                    onPress={() => setSelectedPriority(priority.id)}
+                  >
+                    <Text style={[
+                      styles.filterChipText,
+                      selectedPriority === priority.id && styles.filterChipTextActive
+                    ]}>
+                      {priority.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+
+            <View style={styles.modalFooter}>
               <TouchableOpacity
-                key={status}
-                style={[
-                  styles.statusFilterChip,
-                  selectedStatus === status && styles.filterChipSelected
-                ]}
-                onPress={() => setSelectedStatus(status)}
+                style={styles.clearButton}
+                onPress={clearFilters}
               >
-                <Text style={[
-                  styles.filterText,
-                  selectedStatus === status && styles.filterTextSelected
-                ]}>
-                  {status === 'all' ? 'All Status' : status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ')}
-                </Text>
+                <Text style={styles.clearButtonText}>साफ़ करें / Clear</Text>
               </TouchableOpacity>
-            ))}
+              <TouchableOpacity
+                style={styles.applyButton}
+                onPress={applyFilters}
+              >
+                <Text style={styles.applyButtonText}>लागू करें / Apply</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </ScrollView>
-      </View>
+        </View>
+      </Modal>
 
       {/* Results */}
+      <View style={styles.resultsHeader}>
+        <Text style={styles.resultsText}>
+          {filteredIssues.length} समस्याएं मिलीं / {filteredIssues.length} issues found
+        </Text>
+      </View>
+
+      {/* Issues List */}
       <FlatList
         data={filteredIssues}
         renderItem={renderIssue}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={styles.listContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
+          />
+        }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="search-outline" size={48} color={colors.text.light} />
-            <Text style={styles.emptyTitle}>No issues found</Text>
-            <Text style={styles.emptyText}>
-              {searchTerm ? 'Try adjusting your search terms or filters' : 'Enter a search term to find issues'}
-            </Text>
+            <Ionicons name="search-outline" size={64} color={colors.text.light} />
+            <Text style={styles.emptyText}>कोई समस्या नहीं मिली</Text>
+            <Text style={styles.emptySubtext}>No issues found</Text>
           </View>
         }
-        showsVerticalScrollIndicator={false}
       />
     </SafeAreaView>
   );
@@ -256,103 +354,212 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    paddingTop: 50,
+    paddingBottom: spacing.lg,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    backgroundColor: colors.surface,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.background,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
   },
+  headerTextContainer: {
+    flex: 1,
+    alignItems: 'center',
+  },
   title: {
-    fontSize: typography.fontSizes.xl,
-    fontWeight: typography.fontWeights.bold,
-    color: colors.text.primary,
+    fontSize: 20,
+    fontWeight: '700',
+    color: 'white',
+  },
+  subtitle: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.8)',
   },
   placeholder: {
     width: 40,
   },
   searchContainer: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     backgroundColor: colors.surface,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    alignItems: 'center',
   },
   searchBar: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.background,
+    borderRadius: 12,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderRadius: 8,
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
   },
   searchInput: {
     flex: 1,
-    fontSize: typography.fontSizes.md,
+    fontSize: 14,
     color: colors.text.primary,
-    marginLeft: spacing.sm,
   },
-  filtersContainer: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    backgroundColor: colors.surface,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: 16,
+  filterButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
   },
-  filterChipSelected: {
+  filterButtonActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  filterEmoji: {
+  filterBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.error,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  filterBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: 'white',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text.primary,
+  },
+  modalBody: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  clearButton: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+  },
+  clearButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text.primary,
+  },
+  applyButton: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+  },
+  applyButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: 'white',
+  },
+  filterLabel: {
     fontSize: 12,
-    marginRight: spacing.xs,
-  },
-  filterText: {
-    fontSize: typography.fontSizes.sm,
+    fontWeight: '600',
     color: colors.text.secondary,
-    fontWeight: typography.fontWeights.medium,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
   },
-  filterTextSelected: {
-    color: colors.surface,
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
   },
-  statusFilterChip: {
+  filterChip: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     borderRadius: 16,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  listContent: {
+  filterChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  filterChipText: {
+    fontSize: 12,
+    color: colors.text.secondary,
+    fontWeight: '500',
+  },
+  filterChipTextActive: {
+    color: 'white',
+    fontWeight: '600',
+  },
+  resultsHeader: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surfaceVariant,
+  },
+  resultsText: {
+    fontSize: 12,
+    color: colors.text.secondary,
+    fontWeight: '500',
+  },
+  listContainer: {
     padding: spacing.lg,
+    gap: spacing.md,
   },
   issueCard: {
     backgroundColor: colors.surface,
+    borderRadius: 12,
     padding: spacing.md,
-    borderRadius: 8,
-    marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadows.sm,
   },
   issueHeader: {
     flexDirection: 'row',
@@ -360,71 +567,87 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm,
   },
-  categoryContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  categoryEmoji: {
-    fontSize: 14,
-    marginRight: spacing.xs,
-  },
-  categoryName: {
-    fontSize: typography.fontSizes.sm,
-    color: colors.text.secondary,
-    fontWeight: typography.fontWeights.medium,
-  },
-  statusBadge: {
+  categoryBadge: {
+    backgroundColor: colors.surfaceVariant,
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: 4,
+    paddingVertical: 4,
+    borderRadius: 6,
   },
-  statusText: {
-    fontSize: typography.fontSizes.xs,
-    color: colors.surface,
-    fontWeight: typography.fontWeights.semibold,
-    textTransform: 'uppercase',
+  categoryText: {
+    fontSize: 10,
+    color: colors.primary,
+    fontWeight: '600',
+    textTransform: 'capitalize',
+  },
+  priorityBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  priorityText: {
+    fontSize: 10,
+    color: 'white',
+    fontWeight: '700',
   },
   issueTitle: {
-    fontSize: typography.fontSizes.md,
-    fontWeight: typography.fontWeights.semibold,
+    fontSize: 16,
+    fontWeight: '600',
     color: colors.text.primary,
     marginBottom: spacing.xs,
   },
   issueDescription: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: 13,
     color: colors.text.secondary,
+    lineHeight: 18,
     marginBottom: spacing.sm,
-    lineHeight: 20,
   },
   issueFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  locationContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 4,
   },
   locationText: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: 12,
     color: colors.text.secondary,
     flex: 1,
   },
+  statusBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  statusText: {
+    fontSize: 10,
+    fontWeight: '600',
+    textTransform: 'capitalize',
+  },
   timeText: {
-    fontSize: typography.fontSizes.xs,
+    fontSize: 11,
     color: colors.text.light,
+    marginTop: spacing.xs,
   },
   emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: spacing.xxl * 2,
-  },
-  emptyTitle: {
-    fontSize: typography.fontSizes.lg,
-    fontWeight: typography.fontWeights.semibold,
-    color: colors.text.primary,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
+    paddingVertical: 60,
   },
   emptyText: {
-    fontSize: typography.fontSizes.sm,
+    fontSize: 18,
+    fontWeight: '600',
     color: colors.text.secondary,
-    textAlign: 'center',
-    paddingHorizontal: spacing.xl,
+    marginTop: spacing.md,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: colors.text.light,
+    marginTop: spacing.xs,
   },
 });

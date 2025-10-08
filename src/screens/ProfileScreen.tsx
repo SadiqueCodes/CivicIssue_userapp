@@ -19,21 +19,23 @@ import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
+import { useAuth } from '../contexts/AuthContext';
 
 type NavigationProp = StackNavigationProp<RootStackParamList>;
 
 export default function ProfileScreen() {
   const navigation = useNavigation<NavigationProp>();
-  
+  const { user, signOut } = useAuth();
+
   const [userProfile, setUserProfile] = useState({
-    name: 'राजेश कुमार',
-    email: 'rajesh.kumar@gmail.com',
+    name: user?.displayName || 'User',
+    email: user?.email || '',
     phone: '+91 98765-43210',
     area: 'Hinoo, Ranchi',
     address: 'House No. 123, Hinoo, Ranchi, Jharkhand 834002',
-    profileImage: null as string | null,
-    totalReports: 12,
-    resolvedReports: 8,
+    profileImage: user?.photoURL || null,
+    totalReports: 0,
+    resolvedReports: 0,
     joinedDate: 'जनवरी 2023 / January 2023',
   });
 
@@ -137,14 +139,19 @@ export default function ProfileScreen() {
       'क्या आप वाकई लॉग आउट करना चाहते हैं? / Are you sure you want to logout?',
       [
         { text: 'रद्द करें / Cancel', style: 'cancel' },
-        { 
-          text: 'लॉग आउट / Logout', 
+        {
+          text: 'लॉग आउट / Logout',
           style: 'destructive',
-          onPress: () => {
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'Welcome' }],
-            });
+          onPress: async () => {
+            try {
+              await signOut();
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'Welcome' }],
+              });
+            } catch (error) {
+              Alert.alert('Error', 'लॉग आउट नहीं हो सका / Could not logout');
+            }
           }
         },
       ]

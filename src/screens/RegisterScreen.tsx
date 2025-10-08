@@ -19,11 +19,14 @@ import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
+import { useAuth } from '../contexts/AuthContext';
+import { userService } from '../services/userService';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'Register'>;
 
 export default function RegisterScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { signUp } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -46,10 +49,20 @@ export default function RegisterScreen() {
   };
 
   const validateStep2 = () => {
-    return formData.password.length >= 6 && formData.password === formData.confirmPassword && formData.area.trim();
+    const isValid = formData.password.length >= 6 && formData.password === formData.confirmPassword && formData.area.trim();
+    console.log('Validation Step 2:', {
+      passwordLength: formData.password.length,
+      passwordsMatch: formData.password === formData.confirmPassword,
+      hasArea: !!formData.area.trim(),
+      isValid
+    });
+    return isValid;
   };
 
   const handleRegister = async () => {
+    console.log('Register button clicked');
+    console.log('Form data:', formData);
+
     if (!validateStep2()) {
       Alert.alert('Error', 'कृपया सभी फील्ड सही तरीके से भरें / Please fill all fields correctly');
       return;
@@ -57,12 +70,26 @@ export default function RegisterScreen() {
 
     setLoading(true);
     try {
-      // Demo registration
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      console.log('Calling signUp with:', formData.email, formData.name);
+      const userCredential = await signUp(formData.email, formData.password, formData.name);
+
+      // Save user profile to Supabase
+      if (userCredential?.user) {
+        await userService.saveUserProfile({
+          user_id: userCredential.user.uid,
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          location: formData.area,
+          role: 'citizen',
+          status: 'active',
+        });
+      }
+
+      console.log('SignUp successful');
       Alert.alert(
-        'Success', 
-        'खाता सफलतापूर्वक बनाया गया! / Account created successfully!',
+        'Success',
+        'खाता सफलतापूर्वक बनाया गया! / Account created successfully!\n\nPlease login with your credentials.',
         [
           {
             text: 'OK',
@@ -75,8 +102,10 @@ export default function RegisterScreen() {
           }
         ]
       );
-    } catch (error) {
-      Alert.alert('Error', 'खाता नहीं बन सका / Could not create account');
+    } catch (error: any) {
+      console.error('Registration error:', error);
+      console.error('Error details:', error.code, error.message);
+      Alert.alert('Error', 'खाता नहीं बन सका / Could not create account\n\n' + (error.message || 'Unknown error'));
     } finally {
       setLoading(false);
     }

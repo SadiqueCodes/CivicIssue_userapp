@@ -21,11 +21,13 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
 import ForgotPasswordModal from '../components/ForgotPasswordModal';
+import { useAuth } from '../contexts/AuthContext';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'Login'>;
 
 export default function LoginScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -40,18 +42,15 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      // Demo authentication
-      if (email === 'test@NagarMitram.in' && password === 'demo123') {
-        Alert.alert('Success', 'सफलतापूर्वक लॉग इन हुए! / Login Successful!');
-        navigation.reset({
-          index: 0,
-          routes: [{ name: 'MainTabs' }],
-        });
-      } else {
-        Alert.alert('Error', 'गलत क्रेडेंशियल / Invalid credentials\nUse: test@NagarMitram.in / demo123');
-      }
-    } catch (error) {
-      Alert.alert('Error', 'लॉग इन नहीं हो सका / Login failed. Please try again.');
+      await signIn(email, password);
+      Alert.alert('Success', 'सफलतापूर्वक लॉग इन हुए! / Login Successful!');
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'MainTabs' }],
+      });
+    } catch (error: any) {
+      console.error('Login error:', error);
+      Alert.alert('Error', 'लॉग इन नहीं हो सका / Invalid email or password');
     } finally {
       setLoading(false);
     }

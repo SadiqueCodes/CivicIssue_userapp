@@ -46,6 +46,7 @@ export type RootStackParamList = {
   Profile: undefined;
   SearchIssues: undefined;
   MapView: { showNearby?: boolean };
+  Notifications: undefined;
 };
 
 export type TabParamList = {

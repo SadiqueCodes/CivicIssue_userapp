@@ -23,7 +23,8 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList, Location as LocationType } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
 import { categories } from '../constants/categories';
-import ApiService from '../services/api';
+import { issueService } from '../services/issueService';
+import { useAuth } from '../contexts/AuthContext';
 
 type NavigationProp = StackNavigationProp<RootStackParamList, 'ReportIssue'>;
 
@@ -110,6 +111,7 @@ const priorityLevels = [
 
 export default function ReportIssueScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [title, setTitle] = useState('');
@@ -128,19 +130,44 @@ export default function ReportIssueScreen() {
     try {
       setLocationLoading(true);
       const { status } = await Location.requestForegroundPermissionsAsync();
-      
+
       if (status !== 'granted') {
         Alert.alert('Permission denied', 'स्थान की अनुमति चाहिए / Location access required');
         return;
       }
 
       const currentLocation = await Location.getCurrentPositionAsync({});
+
+      // Use reverse geocoding to get address
+      let address = 'Jharkhand, India';
+      try {
+        const reverseGeocode = await Location.reverseGeocodeAsync({
+          latitude: currentLocation.coords.latitude,
+          longitude: currentLocation.coords.longitude,
+        });
+
+        if (reverseGeocode && reverseGeocode.length > 0) {
+          const addr = reverseGeocode[0];
+          const parts = [
+            addr.name,
+            addr.street,
+            addr.district || addr.subregion,
+            addr.city,
+            addr.region,
+          ].filter(Boolean);
+          address = parts.join(', ') || 'Jharkhand, India';
+        }
+      } catch (geocodeError) {
+        console.log('Reverse geocode error:', geocodeError);
+      }
+
       setLocation({
         latitude: currentLocation.coords.latitude,
         longitude: currentLocation.coords.longitude,
-        address: 'Ranchi, Jharkhand', // You can use reverse geocoding here
+        address: address,
       });
     } catch (error) {
+      console.error('Location error:', error);
       Alert.alert('Error', 'स्थान प्राप्त नहीं हो सका / Could not get location');
     } finally {
       setLocationLoading(false);
@@ -202,13 +229,43 @@ export default function ReportIssueScreen() {
       return;
     }
 
+    if (!user) {
+      Alert.alert('Error', 'कृपया पहले लॉगिन करें / Please login first');
+      return;
+    }
+
+    if (!location) {
+      Alert.alert('Error', 'कृपया अपना स्थान चालू करें / Please enable location');
+      return;
+    }
+
     setLoading(true);
     try {
-      // Demo submission
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate API call
-      
+      // Create issue data
+      const issueData = {
+        title: title.trim(),
+        description: description.trim(),
+        category: selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1),
+        priority: priority,
+        status: 'pending',
+        user_id: user.uid,
+        user_name: user.displayName || user.email || 'Anonymous',
+        user_email: user.email || '',
+        location: {
+          latitude: location.latitude,
+          longitude: location.longitude,
+          address: location.address,
+        },
+        images: images,
+        votes: 0,
+        created_at: new Date().toISOString(),
+      };
+
+      // Save to Supabase
+      const newIssue = await issueService.createIssue(issueData);
+
       Alert.alert(
-        'Success', 
+        'Success',
         'आपकी शिकायत दर्ज हो गई है! / Your issue has been reported!',
         [
           {
@@ -223,6 +280,7 @@ export default function ReportIssueScreen() {
         ]
       );
     } catch (error) {
+      console.error('Error submitting issue:', error);
       Alert.alert('Error', 'रिपोर्ट नहीं हो सकी / Could not submit report');
     } finally {
       setLoading(false);
@@ -391,37 +449,48 @@ export default function ReportIssueScreen() {
 
       {/* Location Section */}
       <View style={styles.locationSection}>
-        <Text style={styles.inputLabel}>आपका स्थान / Your Location</Text>
-        <View style={styles.locationCard}>
-          <View style={styles.locationIcon}>
-            <Ionicons name="location" size={24} color={colors.primary} />
+        <Text style={styles.inputLabel}>आपका स्थान / Your Location *</Text>
+        {location ? (
+          <View style={styles.locationCard}>
+            <View style={styles.locationIcon}>
+              <Ionicons name="location" size={24} color={colors.primary} />
+            </View>
+            <View style={styles.locationContent}>
+              <Text style={styles.locationAddress}>{location.address}</Text>
+              <Text style={styles.locationCoords}>
+                {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.refreshLocationButton}
+              onPress={getCurrentLocation}
+              disabled={locationLoading}
+            >
+              <Ionicons
+                name="refresh"
+                size={20}
+                color={colors.primary}
+              />
+            </TouchableOpacity>
           </View>
-          <View style={styles.locationContent}>
-            {locationLoading ? (
-              <Text style={styles.locationText}>स्थान प्राप्त कर रहे हैं... / Getting location...</Text>
-            ) : location ? (
-              <>
-                <Text style={styles.locationAddress}>{location.address}</Text>
-                <Text style={styles.locationCoords}>
-                  {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
-                </Text>
-              </>
-            ) : (
-              <Text style={styles.locationText}>स्थान नहीं मिला / Location not found</Text>
-            )}
-          </View>
+        ) : (
           <TouchableOpacity
-            style={styles.refreshLocationButton}
+            style={styles.getLocationButton}
             onPress={getCurrentLocation}
             disabled={locationLoading}
           >
-            <Ionicons 
-              name="refresh" 
-              size={20} 
-              color={colors.primary} 
+            <Ionicons
+              name="location"
+              size={24}
+              color="white"
             />
+            <Text style={styles.getLocationButtonText}>
+              {locationLoading
+                ? 'स्थान प्राप्त कर रहे हैं... / Getting location...'
+                : 'स्थान प्राप्त करें / Get Current Location'}
+            </Text>
           </TouchableOpacity>
-        </View>
+        )}
       </View>
 
       {/* Photos Section */}
@@ -819,6 +888,21 @@ const styles = StyleSheet.create({
   },
   refreshLocationButton: {
     padding: spacing.sm,
+  },
+  getLocationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    padding: spacing.lg,
+    borderRadius: 12,
+    gap: spacing.sm,
+    ...shadows.md,
+  },
+  getLocationButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: 'white',
   },
   photosSection: {
     marginBottom: spacing.lg,

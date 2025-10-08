@@ -18,86 +18,12 @@ import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
+import { issueService } from '../services/issueService';
+import { useAuth } from '../contexts/AuthContext';
 
 type NavigationProp = StackNavigationProp<RootStackParamList>;
 
 const { width } = Dimensions.get('window');
-
-// Updated stats with better design
-const userStats = [
-  { 
-    title: 'कुल रिपोर्ट्स', 
-    subtitle: 'Total Reports',
-    value: '15', 
-    change: '+3 इस माह', 
-    icon: 'document-text',
-    color: colors.primary,
-    trend: 'up'
-  },
-  { 
-    title: 'हल हुई समस्याएं', 
-    subtitle: 'Resolved Issues',
-    value: '11', 
-    change: '73% सफलता दर', 
-    icon: 'checkmark-circle',
-    color: colors.success,
-    trend: 'up'
-  },
-  { 
-    title: 'प्रगति में', 
-    subtitle: 'In Progress',
-    value: '3', 
-    change: 'औसत 2.5 दिन', 
-    icon: 'construct',
-    color: colors.warning,
-    trend: 'down'
-  },
-  { 
-    title: 'समुदायिक रैंक', 
-    subtitle: 'Community Rank',
-    value: '#47', 
-    change: 'रांची में', 
-    icon: 'trophy',
-    color: colors.accent,
-    trend: 'up'
-  },
-];
-
-const recentActivity = [
-  {
-    id: '1',
-    type: 'resolved',
-    icon: 'checkmark-circle',
-    title: 'समस्या हल हुई',
-    subtitle: 'Issue Resolved',
-    description: 'कनके रोड पर गड्ढे की मरम्मत पूरी हो गई',
-    location: 'Kanke Road, Ranchi',
-    time: '2 घंटे पहले',
-    color: colors.success,
-  },
-  {
-    id: '2',
-    type: 'progress',
-    icon: 'construct',
-    title: 'कार्य शुरू',
-    subtitle: 'Work Started',
-    description: 'अप्पर बाजार में स्ट्रीट लाइट की मरम्मत शुरू',
-    location: 'Upper Bazaar, Ranchi',
-    time: '1 दिन पहले',
-    color: colors.primary,
-  },
-  {
-    id: '3',
-    type: 'assigned',
-    icon: 'person-add',
-    title: 'टीम असाइन',
-    subtitle: 'Team Assigned',
-    description: 'लालपुर में सफाई का काम नगर निगम टीम को सौंपा गया',
-    location: 'Lalpur, Ranchi',
-    time: '2 दिन पहले',
-    color: colors.accent,
-  },
-];
 
 const quickInsights = [
   {
@@ -138,15 +64,149 @@ const categoryProgress = [
 
 export default function DashboardScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { user } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState([
+    {
+      title: 'कुल रिपोर्ट्स',
+      subtitle: 'Total Reports',
+      value: '0',
+      change: '+0 इस माह',
+      icon: 'document-text',
+      color: colors.primary,
+      trend: 'up'
+    },
+    {
+      title: 'हल हुई समस्याएं',
+      subtitle: 'Resolved Issues',
+      value: '0',
+      change: '0% सफलता दर',
+      icon: 'checkmark-circle',
+      color: colors.success,
+      trend: 'up'
+    },
+    {
+      title: 'प्रगति में',
+      subtitle: 'In Progress',
+      value: '0',
+      change: 'औसत 0 दिन',
+      icon: 'construct',
+      color: colors.warning,
+      trend: 'down'
+    },
+    {
+      title: 'लंबित',
+      subtitle: 'Pending',
+      value: '0',
+      change: 'नया',
+      icon: 'time',
+      color: colors.accent,
+      trend: 'up'
+    },
+  ]);
+  const [activity, setActivity] = useState<any[]>([]);
+
+  useEffect(() => {
+    loadData();
+  }, [user]);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      if (user) {
+        const allIssues = await issueService.getIssues({});
+        const userIssues = await issueService.getIssues({ userId: user.uid });
+
+        const totalCount = userIssues.length;
+        const resolvedCount = userIssues.filter((i: any) => i.status === 'resolved').length;
+        const inProgressCount = userIssues.filter((i: any) => i.status === 'in_progress').length;
+        const pendingCount = userIssues.filter((i: any) => i.status === 'pending').length;
+        const successRate = totalCount > 0 ? ((resolvedCount / totalCount) * 100).toFixed(0) : 0;
+
+        setStats([
+          {
+            title: 'कुल रिपोर्ट्स',
+            subtitle: 'Total Reports',
+            value: totalCount.toString(),
+            change: `+${totalCount} इस माह`,
+            icon: 'document-text',
+            color: colors.primary,
+            trend: 'up'
+          },
+          {
+            title: 'हल हुई समस्याएं',
+            subtitle: 'Resolved Issues',
+            value: resolvedCount.toString(),
+            change: `${successRate}% सफलता दर`,
+            icon: 'checkmark-circle',
+            color: colors.success,
+            trend: 'up'
+          },
+          {
+            title: 'प्रगति में',
+            subtitle: 'In Progress',
+            value: inProgressCount.toString(),
+            change: 'औसत 2 दिन',
+            icon: 'construct',
+            color: colors.warning,
+            trend: 'down'
+          },
+          {
+            title: 'लंबित',
+            subtitle: 'Pending',
+            value: pendingCount.toString(),
+            change: 'नया',
+            icon: 'time',
+            color: colors.accent,
+            trend: 'up'
+          },
+        ]);
+
+        // Get recent activities from all issues
+        const recentActivities = allIssues.slice(0, 5).map((issue: any) => ({
+          id: issue.id,
+          type: issue.status,
+          icon: issue.status === 'resolved' ? 'checkmark-circle' :
+                issue.status === 'in_progress' ? 'construct' : 'time',
+          title: issue.status === 'resolved' ? 'समस्या हल हुई' :
+                 issue.status === 'in_progress' ? 'कार्य शुरू' : 'नई समस्या',
+          subtitle: issue.status === 'resolved' ? 'Issue Resolved' :
+                    issue.status === 'in_progress' ? 'Work Started' : 'New Issue',
+          description: issue.title,
+          location: issue.location?.address || 'Location not available',
+          time: getTimeAgo(issue.created_at),
+          color: issue.status === 'resolved' ? colors.success :
+                 issue.status === 'in_progress' ? colors.primary : colors.accent,
+        }));
+        setActivity(recentActivities);
+      }
+    } catch (error) {
+      console.error('Error loading data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffDays > 0) return `${diffDays} दिन पहले`;
+    if (diffHours > 0) return `${diffHours} घंटे पहले`;
+    return 'अभी';
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await loadData();
     setRefreshing(false);
   };
 
-  const renderStatCard = ({ item }: { item: typeof userStats[0] }) => (
+  const renderStatCard = ({ item }: { item: typeof stats[0] }) => (
     <View style={[styles.statCard, { borderLeftColor: item.color }]}>
       <View style={styles.statHeader}>
         <View style={[styles.statIcon, { backgroundColor: item.color + '20' }]}>
@@ -168,7 +228,7 @@ export default function DashboardScreen() {
     </View>
   );
 
-  const renderActivityItem = ({ item }: { item: typeof recentActivity[0] }) => (
+  const renderActivityItem = ({ item }: { item: typeof activity[0] }) => (
     <View style={styles.activityItem}>
       <View style={[styles.activityIcon, { backgroundColor: item.color + '20' }]}>
         <Ionicons name={item.icon as any} size={18} color={item.color} />
@@ -256,7 +316,7 @@ export default function DashboardScreen() {
         <View style={styles.statsSection}>
           <Text style={styles.sectionTitle}>आपके आंकड़े / Your Statistics</Text>
           <FlatList
-            data={userStats}
+            data={stats}
             renderItem={renderStatCard}
             keyExtractor={(item) => item.title}
             numColumns={2}
@@ -331,7 +391,7 @@ export default function DashboardScreen() {
           </View>
           
           <FlatList
-            data={recentActivity}
+            data={activity}
             renderItem={renderActivityItem}
             keyExtractor={(item) => item.id}
             scrollEnabled={false}

@@ -17,79 +17,60 @@ import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList, Issue } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
+import { issueService } from '../services/issueService';
+import { useAuth } from '../contexts/AuthContext';
 
 type NavigationProp = StackNavigationProp<RootStackParamList>;
 
-// Demo issues for Jharkhand user
-const userIssues: Issue[] = [
-  {
-    id: '1',
-    title: 'Pothole on Kanke Road',
-    description: 'Large pothole near medical college causing vehicle damage',
-    category: 'road',
-    priority: 'high',
-    status: 'in-progress',
-    location: {
-      latitude: 23.3441,
-      longitude: 85.3096,
-      address: 'Kanke Road, Ranchi',
-    },
-    reportedBy: 'user123',
-    reportedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '2',
-    title: 'Street Light Not Working',
-    description: 'Multiple street lights not working in Upper Bazaar area',
-    category: 'lighting',
-    priority: 'medium',
-    status: 'new',
-    location: {
-      latitude: 23.3459,
-      longitude: 85.3094,
-      address: 'Upper Bazaar, Ranchi',
-    },
-    reportedBy: 'user123',
-    reportedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '3',
-    title: 'Garbage Collection Issue',
-    description: 'Garbage not collected for 3 days in Lalpur area',
-    category: 'sanitation',
-    priority: 'medium',
-    status: 'resolved',
-    location: {
-      latitude: 23.3500,
-      longitude: 85.3100,
-      address: 'Lalpur, Ranchi',
-    },
-    reportedBy: 'user123',
-    reportedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-  },
-];
-
-const filterOptions = [
-  { id: 'all', title: 'सभी', subtitle: 'All', count: userIssues.length },
-  { id: 'new', title: 'नई', subtitle: 'New', count: userIssues.filter(i => i.status === 'new').length },
-  { id: 'in-progress', title: 'प्रगति में', subtitle: 'In Progress', count: userIssues.filter(i => i.status === 'in-progress').length },
-  { id: 'resolved', title: 'हल हुई', subtitle: 'Resolved', count: userIssues.filter(i => i.status === 'resolved').length },
-];
-
 export default function MyIssuesScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const [issues, setIssues] = useState<Issue[]>(userIssues);
-  const [filteredIssues, setFilteredIssues] = useState<Issue[]>(userIssues);
+  const { user } = useAuth();
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const [myIssues, setMyIssues] = useState<Issue[]>([]);
+  const [filteredIssues, setFilteredIssues] = useState<Issue[]>([]);
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [filterOptions, setFilterOptions] = useState([
+    { id: 'all', title: 'सभी', subtitle: 'All', count: 0 },
+    { id: 'pending', title: 'लंबित', subtitle: 'Pending', count: 0 },
+    { id: 'in_progress', title: 'प्रगति में', subtitle: 'In Progress', count: 0 },
+    { id: 'resolved', title: 'हल हुई', subtitle: 'Resolved', count: 0 },
+  ]);
+
+  useEffect(() => {
+    loadIssues();
+  }, [user]);
 
   useEffect(() => {
     filterIssues();
-  }, [selectedFilter, searchQuery, issues]);
+  }, [selectedFilter, searchQuery, myIssues]);
+
+  const loadIssues = async () => {
+    try {
+      setLoading(true);
+      if (user) {
+        const issues = await issueService.getIssues({ userId: user.uid });
+        setMyIssues(issues);
+
+        // Update filter counts
+        setFilterOptions([
+          { id: 'all', title: 'सभी', subtitle: 'All', count: issues.length },
+          { id: 'pending', title: 'लंबित', subtitle: 'Pending', count: issues.filter((i: any) => i.status === 'pending').length },
+          { id: 'in_progress', title: 'प्रगति में', subtitle: 'In Progress', count: issues.filter((i: any) => i.status === 'in_progress').length },
+          { id: 'resolved', title: 'हल हुई', subtitle: 'Resolved', count: issues.filter((i: any) => i.status === 'resolved').length },
+        ]);
+      }
+    } catch (error) {
+      console.error('Error loading issues:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filterIssues = () => {
-    let filtered = issues;
+    let filtered = myIssues;
 
     // Filter by status
     if (selectedFilter !== 'all') {
@@ -109,15 +90,14 @@ export default function MyIssuesScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await loadIssues();
     setRefreshing(false);
   };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'new': return 'time-outline';
-      case 'in-progress': return 'construct-outline';
+      case 'pending': return 'time-outline';
+      case 'in_progress': return 'construct-outline';
       case 'resolved': return 'checkmark-circle';
       default: return 'help-circle-outline';
     }
@@ -125,8 +105,8 @@ export default function MyIssuesScreen() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'new': return colors.warning;
-      case 'in-progress': return colors.primary;
+      case 'pending': return colors.warning;
+      case 'in_progress': return colors.primary;
       case 'resolved': return colors.success;
       default: return colors.text.secondary;
     }

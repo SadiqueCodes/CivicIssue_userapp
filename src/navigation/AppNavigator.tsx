@@ -16,6 +16,7 @@ import IssueDetailsScreen from '../screens/IssueDetailsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import SearchIssuesScreen from '../screens/SearchIssuesScreen';
 import MapViewScreen from '../screens/MapViewScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
 
 import { RootStackParamList, TabParamList } from '../types';
 import { colors } from '../constants/theme';
@@ -122,9 +123,16 @@ export default function AppNavigator() {
             headerShown: false,
           }}
         />
-        <Stack.Screen 
-          name="MapView" 
+        <Stack.Screen
+          name="MapView"
           component={MapViewScreen}
+          options={{
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="Notifications"
+          component={NotificationsScreen}
           options={{
             headerShown: false,
           }}
