@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
@@ -45,6 +45,15 @@ export default function NotificationsScreen() {
       };
     }
   }, [user]);
+  
+  // Mark all notifications as read when the screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.uid && notifications.some(n => !n.read)) {
+        handleMarkAllAsRead();
+      }
+    }, [user, notifications])
+  );
 
   const loadNotifications = async () => {
     if (!user?.uid) return;

@@ -102,6 +102,94 @@ class UserService {
       return false;
     }
   }
+
+  /**
+   * Get community leaderboard data
+   */
+  async getCommunityLeaderboard(limit: number = 10): Promise<any[]> {
+    try {
+      // First get all users
+      const { data: users, error: usersError } = await supabase
+        .from('users')
+        .select('user_id, name, location');
+
+      if (usersError) throw usersError;
+
+      // Then get issue counts for each user
+      const { data: issues, error: issuesError } = await supabase
+        .from('issues')
+        .select('user_id, id');
+
+      if (issuesError) throw issuesError;
+
+      // Count issues per user
+      const userReportCounts = users.map(user => {
+        const userIssues = issues.filter(issue => issue.user_id === user.user_id);
+        return {
+          userId: user.user_id,
+          name: user.name,
+          location: user.location || 'Unknown',
+          reportCount: userIssues.length
+        };
+      });
+
+      // Sort by report count and add rank
+      const sortedUsers = userReportCounts
+        .sort((a, b) => b.reportCount - a.reportCount)
+        .slice(0, limit)
+        .map((user, index) => ({
+          ...user,
+          rank: index + 1
+        }));
+
+      return sortedUsers;
+    } catch (error) {
+      console.error('Error getting community leaderboard:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get user rank in community
+   */
+  async getUserRank(userId: string): Promise<{rank: number, totalReports: number}> {
+    try {
+      // Get all users
+      const { data: users, error: usersError } = await supabase
+        .from('users')
+        .select('user_id');
+
+      if (usersError) throw usersError;
+
+      // Get all issues
+      const { data: issues, error: issuesError } = await supabase
+        .from('issues')
+        .select('user_id, id');
+
+      if (issuesError) throw issuesError;
+
+      // Count issues per user and sort by count
+      const userReportCounts = users.map(user => {
+        const userIssues = issues.filter(issue => issue.user_id === user.user_id);
+        return {
+          userId: user.user_id,
+          reportCount: userIssues.length
+        };
+      }).sort((a, b) => b.reportCount - a.reportCount);
+
+      // Find the user's position in the sorted list
+      const userIndex = userReportCounts.findIndex(user => user.userId === userId);
+      const userReports = userIndex >= 0 ? userReportCounts[userIndex].reportCount : 0;
+      
+      return {
+        rank: userIndex >= 0 ? userIndex + 1 : 0,
+        totalReports: userReports
+      };
+    } catch (error) {
+      console.error('Error getting user rank:', error);
+      return { rank: 0, totalReports: 0 };
+    }
+  }
 }
 
 export const userService = new UserService();

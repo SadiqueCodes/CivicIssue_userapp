@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,12 +13,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 
 import { RootStackParamList } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
 import { issueService } from '../services/issueService';
+import { notificationService } from '../services/notificationService';
+import { userService } from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
 
 type NavigationProp = StackNavigationProp<RootStackParamList>;
@@ -67,6 +69,9 @@ export default function DashboardScreen() {
   const { user } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [notificationCount, setNotificationCount] = useState(0);
+  const [leaderboardData, setLeaderboardData] = useState<any[]>([]);
+  const [userRank, setUserRank] = useState({ rank: 0, totalReports: 0 });
   const [stats, setStats] = useState([
     {
       title: 'कुल रिपोर्ट्स',
@@ -109,7 +114,55 @@ export default function DashboardScreen() {
 
   useEffect(() => {
     loadData();
+    loadNotificationCount();
+    loadLeaderboardData();
+    
+    // Subscribe to real-time notifications
+    if (user?.uid) {
+      const subscription = notificationService.subscribeToNotifications(
+        user.uid,
+        () => {
+          loadNotificationCount();
+        }
+      );
+
+      return () => {
+        subscription.unsubscribe();
+      };
+    }
   }, [user]);
+  
+  // Refresh data when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.uid) {
+        loadNotificationCount();
+        loadLeaderboardData();
+      }
+      return () => {};
+    }, [user])
+  );
+
+  const loadNotificationCount = async () => {
+    if (!user?.uid) return;
+    const count = await notificationService.getUnreadCount(user.uid);
+    setNotificationCount(count);
+  };
+
+  const loadLeaderboardData = async () => {
+    if (!user?.uid) return;
+    try {
+      // Get community leaderboard data
+      const leaderboard = await userService.getCommunityLeaderboard(5);
+      setLeaderboardData(leaderboard);
+      
+      // Get user's rank in the community
+      const rank = await userService.getUserRank(user.uid);
+      setUserRank(rank);
+    } catch (error) {
+      console.error('Error loading leaderboard data:', error);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -290,12 +343,16 @@ export default function DashboardScreen() {
           
           <TouchableOpacity 
             style={styles.notificationButton}
-            onPress={() => {/* Handle notifications */}}
+            onPress={() => navigation.navigate('Notifications')}
           >
             <Ionicons name="notifications" size={24} color="white" />
-            <View style={styles.notificationBadge}>
-              <Text style={styles.notificationText}>3</Text>
-            </View>
+            {notificationCount > 0 && (
+              <View style={styles.notificationBadge}>
+                <Text style={styles.notificationText}>
+                  {notificationCount > 99 ? '99+' : notificationCount}
+                </Text>
+              </View>
+            )}  
           </TouchableOpacity>
         </View>
       </LinearGradient>
@@ -439,46 +496,52 @@ export default function DashboardScreen() {
           <Text style={styles.sectionTitle}>सामुदायिक लीडरबोर्ड / Community Leaders</Text>
           
           <View style={styles.leaderboardCard}>
-            <Text style={styles.leaderboardSubtitle}>रांची के टॉप रिपोर्टर्स / Top Reporters in Ranchi</Text>
+            <Text style={styles.leaderboardSubtitle}>टॉप रिपोर्टर्स / Top Reporters</Text>
             
-            <View style={styles.leaderItem}>
-              <View style={styles.leaderRank}>
-                <Text style={styles.rankNumber}>1</Text>
+            {loading ? (
+              <View style={styles.loadingContainer}>
+                <Text>Loading leaderboard data...</Text>
               </View>
-              <View style={styles.leaderInfo}>
-                <Text style={styles.leaderName}>प्रिया शर्मा</Text>
-                <Text style={styles.leaderReports}>24 रिपोर्ट्स</Text>
-              </View>
-              <View style={styles.leaderBadge}>
-                <Text style={styles.leaderBadgeText}>🥇</Text>
-              </View>
-            </View>
+            ) : leaderboardData.length > 0 ? (
+              <>
+                {leaderboardData.slice(0, 2).map((leader, index) => (
+                  <View key={leader.userId} style={styles.leaderItem}>
+                    <View style={styles.leaderRank}>
+                      <Text style={styles.rankNumber}>{leader.rank}</Text>
+                    </View>
+                    <View style={styles.leaderInfo}>
+                      <Text style={styles.leaderName}>{leader.name}</Text>
+                      <Text style={styles.leaderReports}>{leader.reportCount} रिपोर्ट्स</Text>
+                    </View>
+                    <View style={styles.leaderBadge}>
+                      <Text style={styles.leaderBadgeText}>
+                        {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '🏅'}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
 
-            <View style={styles.leaderItem}>
-              <View style={styles.leaderRank}>
-                <Text style={styles.rankNumber}>2</Text>
+                {/* Current user's rank */}
+                {userRank.rank > 0 && (
+                  <View style={[styles.leaderItem, styles.currentUser]}>
+                    <View style={styles.leaderRank}>
+                      <Text style={styles.rankNumber}>{userRank.rank}</Text>
+                    </View>
+                    <View style={styles.leaderInfo}>
+                      <Text style={styles.leaderName}>{user?.displayName || 'You'} (आप)</Text>
+                      <Text style={styles.leaderReports}>{userRank.totalReports} रिपोर्ट्स</Text>
+                    </View>
+                    <View style={styles.leaderBadge}>
+                      <Text style={styles.leaderBadgeText}>👤</Text>
+                    </View>
+                  </View>
+                )}
+              </>
+            ) : (
+              <View style={styles.noDataContainer}>
+                <Text>No leaderboard data available</Text>
               </View>
-              <View style={styles.leaderInfo}>
-                <Text style={styles.leaderName}>अमित सिंह</Text>
-                <Text style={styles.leaderReports}>19 रिपोर्ट्स</Text>
-              </View>
-              <View style={styles.leaderBadge}>
-                <Text style={styles.leaderBadgeText}>🥈</Text>
-              </View>
-            </View>
-
-            <View style={[styles.leaderItem, styles.currentUser]}>
-              <View style={styles.leaderRank}>
-                <Text style={styles.rankNumber}>47</Text>
-              </View>
-              <View style={styles.leaderInfo}>
-                <Text style={styles.leaderName}>राजेश कुमार (आप)</Text>
-                <Text style={styles.leaderReports}>15 रिपोर्ट्स</Text>
-              </View>
-              <View style={styles.leaderBadge}>
-                <Text style={styles.leaderBadgeText}>👤</Text>
-              </View>
-            </View>
+            )}
           </View>
         </View>
 
@@ -887,5 +950,15 @@ const styles = StyleSheet.create({
   },
   leaderBadgeText: {
     fontSize: 16,
+  },
+  loadingContainer: {
+    padding: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noDataContainer: {
+    padding: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

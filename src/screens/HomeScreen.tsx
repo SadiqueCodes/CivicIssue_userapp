@@ -14,9 +14,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import * as Location from 'expo-location';
+import { useCallback } from 'react';
 
 import { RootStackParamList, Issue } from '../types';
 import { colors, typography, spacing, shadows } from '../constants/theme';
@@ -80,9 +81,9 @@ export default function HomeScreen() {
   });
 
   useEffect(() => {
-    requestLocationPermission();
     loadData();
     loadNotificationCount();
+    requestLocationPermission();
 
     // Subscribe to real-time notifications
     if (user?.uid) {
@@ -98,6 +99,16 @@ export default function HomeScreen() {
       };
     }
   }, [user]);
+  
+  // Refresh notification count when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.uid) {
+        loadNotificationCount();
+      }
+      return () => {};
+    }, [user])
+  );
 
   const loadNotificationCount = async () => {
     if (!user?.uid) return;
