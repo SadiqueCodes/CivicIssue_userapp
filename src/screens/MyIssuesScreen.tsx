@@ -121,7 +121,10 @@ export default function MyIssuesScreen() {
     }
   };
 
-  const formatDate = (date: Date) => {
+  const formatDate = (input?: Date | string) => {
+    if (!input) return 'N/A';
+    const date = typeof input === 'string' ? new Date(input) : input;
+    if (isNaN(date.getTime())) return 'N/A';
     const days = Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60 * 24));
     if (days === 0) return 'आज / Today';
     if (days === 1) return 'कल / Yesterday';
@@ -179,7 +182,8 @@ export default function MyIssuesScreen() {
             <Text style={styles.priorityText}>{item.priority.toUpperCase()}</Text>
           </View>
         </View>
-        <Text style={styles.reportDate}>{formatDate(item.reportedAt)}</Text>
+        {/* Support both local "reportedAt" Date and backend "created_at" string */}
+        <Text style={styles.reportDate}>{formatDate((item as any).reportedAt ?? (item as any).created_at)}</Text>
       </View>
 
       <Text style={styles.issueTitle}>{item.title}</Text>

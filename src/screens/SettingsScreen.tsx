@@ -300,7 +300,7 @@ export default function SettingsScreen() {
             
             <Text style={styles.appName}>NagarMitram</Text>
             <Text style={styles.appVersion}>संस्करण 1.0.0 / Version 1.0.0</Text>
-            <Text style={styles.appTagline}>Jharkhand Civic Platform</Text>
+            <Text style={styles.appTagline}>Indore Civic Platform</Text>
           </View>
         </View>
       </ScrollView>

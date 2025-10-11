@@ -100,7 +100,7 @@ export default function LoginScreen() {
             </View>
             <Text style={styles.appName}>NagarMitram</Text>
             <Text style={styles.welcomeText}>स्वागत है / Welcome Back</Text>
-            <Text style={styles.tagline}>Jharkhand Civic Platform</Text>
+            <Text style={styles.tagline}>Indore Civic Platform</Text>
             
             {/* Decorative Elements */}
             <View style={styles.decorativeCircle1} />

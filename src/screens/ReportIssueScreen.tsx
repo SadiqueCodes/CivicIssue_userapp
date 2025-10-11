@@ -30,7 +30,7 @@ type NavigationProp = StackNavigationProp<RootStackParamList, 'ReportIssue'>;
 
 const { width } = Dimensions.get('window');
 
-// Jharkhand-specific categories with Hindi labels
+// Indore-specific categories with Hindi labels
 const issueCategories = [
   { 
     id: 'road', 
@@ -139,7 +139,7 @@ export default function ReportIssueScreen() {
       const currentLocation = await Location.getCurrentPositionAsync({});
 
       // Use reverse geocoding to get address
-      let address = 'Jharkhand, India';
+      let address = 'Indore, India';
       try {
         const reverseGeocode = await Location.reverseGeocodeAsync({
           latitude: currentLocation.coords.latitude,
@@ -155,7 +155,7 @@ export default function ReportIssueScreen() {
             addr.city,
             addr.region,
           ].filter(Boolean);
-          address = parts.join(', ') || 'Jharkhand, India';
+          address = parts.join(', ') || 'Indore, India';
         }
       } catch (geocodeError) {
         console.log('Reverse geocode error:', geocodeError);
@@ -271,9 +271,10 @@ export default function ReportIssueScreen() {
           {
             text: 'OK',
             onPress: () => {
+              // Return to main tabs; first tab is Home
               navigation.reset({
                 index: 0,
-                routes: [{ name: 'Home' }],
+                routes: [{ name: 'MainTabs' }],
               });
             }
           }

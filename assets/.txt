@@ -31,7 +31,7 @@ export default function ProfileScreen() {
     email: 'rajesh.kumar@gmail.com',
     phone: '+91 98765-43210',
     area: 'Hinoo, Ranchi',
-    address: 'House No. 123, Hinoo, Ranchi, Jharkhand 834002',
+    address: 'House No. 123, Hinoo, Ranchi, Indore 834002',
     profileImage: null as string | null,
     totalReports: 12,
     resolvedReports: 8,

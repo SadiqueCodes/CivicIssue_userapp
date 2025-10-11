@@ -32,7 +32,7 @@ export default function ProfileScreen() {
     email: user?.email || '',
     phone: '+91 98765-43210',
     area: 'Hinoo, Ranchi',
-    address: 'House No. 123, Hinoo, Ranchi, Jharkhand 834002',
+    address: 'House No. 123, Hinoo, Ranchi, Indore 834002',
     profileImage: user?.photoURL || null,
     totalReports: 0,
     resolvedReports: 0,

@@ -58,7 +58,7 @@ export default function WelcomeScreen() {
               
               {/* Main Title */}
               <Text style={styles.mainTitle}>NagarMitram</Text>
-              <Text style={styles.subtitle}>Jharkhand</Text>
+              <Text style={styles.subtitle}>Indore</Text>
               
               {/* Tagline */}
               <View style={styles.taglineContainer}>
